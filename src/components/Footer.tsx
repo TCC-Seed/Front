@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import SeedLogo from "@/components/ui/SeedLogo";
 
 export default function Footer() {
@@ -24,8 +25,8 @@ export default function Footer() {
           </span>
         </a>
         <div style={{ display: "flex", alignItems: "center", gap: "24px", flexWrap: "wrap" }}>
-          <a
-            href="/app"
+          <Link
+            to="/app"
             style={{
               fontFamily: "var(--font-body)",
               fontSize: "13px",
@@ -37,7 +38,7 @@ export default function Footer() {
             onMouseLeave={(e) => (e.currentTarget.style.color = "#6b8a99")}
           >
             Entrar
-          </a>
+          </Link>
           <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "#6b8a99" }}>
             TCC · Engenharia de Software · 2025
           </span>

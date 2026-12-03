@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useEffect, useState } from "react";
 import SeedLogo from "@/components/ui/SeedLogo";
 
@@ -80,8 +81,8 @@ export default function Nav() {
               {l.label}
             </a>
           ))}
-          <a
-            href="/app"
+          <Link
+            to="/app"
             style={{
               fontFamily: "var(--font-body)",
               fontSize: "13px",
@@ -97,7 +98,7 @@ export default function Nav() {
             onMouseLeave={(e) => (e.currentTarget.style.background = "#4ade80")}
           >
             Entrar
-          </a>
+          </Link>
         </nav>
 
         <button
@@ -160,8 +161,8 @@ export default function Nav() {
               {l.label}
             </a>
           ))}
-          <a
-            href="/app"
+          <Link
+            to="/app"
             style={{
               display: "block",
               marginTop: "16px",
@@ -177,7 +178,7 @@ export default function Nav() {
             }}
           >
             Entrar
-          </a>
+          </Link>
         </div>
       )}
 

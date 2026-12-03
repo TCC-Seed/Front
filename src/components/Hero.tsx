@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import FadeIn from "@/components/ui/FadeIn";
 import PhoneMockup from "@/components/ui/PhoneMockup";
 
@@ -144,8 +145,8 @@ export default function Hero() {
                 >
                   Conhecer o app
                 </a>
-                <a
-                  href="/app"
+                <Link
+                  to="/app"
                   style={{
                     fontFamily: "var(--font-body)",
                     fontWeight: 400,
@@ -169,7 +170,7 @@ export default function Hero() {
                   }}
                 >
                   Acessar plataforma →
-                </a>
+                </Link>
               </div>
             </FadeIn>
           </div>

@@ -27,9 +27,14 @@ pnpm build
 ## Estrutura
 
 - `src/main.tsx` — ponto de entrada; importa `src/index.css` e monta `src/App.tsx`.
-- `src/App.tsx` — componente raiz.
+- `src/App.tsx` — componente raiz; monta o roteador (React Router).
+- `src/rotas.tsx` — todas as rotas do app. Os endereços das abas vêm de `src/lib/navegacao/telas.ts`.
 - `src/pages/` — páginas (a landing é `LandingPage`).
-- `src/components/` — componentes; os da landing ficam na raiz da pasta e em `ui/`.
+- `src/components/` — componentes; os da landing ficam na raiz da pasta e em `ui/`; os estados
+  reaproveitáveis (`EmConstrucao`…) em `estado/`.
+- `src/lib/api/` — cliente HTTP único (`api`), erros (`ErroApi`, `ErroDeRede`) e tipos da API.
+- `src/lib/sessao/destino.ts` — tela inicial de cada papel e validação do parâmetro `voltar`
+  (só caminhos internos `/app/...`, contra redirecionamento aberto).
 - `src/test/` — configuração dos testes (`setup.ts`) e o servidor MSW (`servidor.ts`).
 - `src/index.css` — Tailwind v4 (`@import "tailwindcss"`) e o tema.
 

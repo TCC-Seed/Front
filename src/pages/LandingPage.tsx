@@ -9,7 +9,7 @@ import Footer from "@/components/Footer";
 
 export default function LandingPage() {
   return (
-    <>
+    <div style={{ background: "#0d1117", minHeight: "100vh", color: "#e8f0ea" }}>
       <Nav />
       <Hero />
       <Stats />
@@ -18,6 +18,6 @@ export default function LandingPage() {
       <Methodology />
       <Team />
       <Footer />
-    </>
+    </div>
   );
 }
