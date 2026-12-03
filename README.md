@@ -63,7 +63,9 @@ pnpm install
 pnpm dev
 ```
 
-A aplicação abre em http://localhost:5173.
+A aplicação abre em http://localhost:5173. As chamadas à API passam pela própria origem, no
+prefixo `/api-seed`, e o Vite repassa para `http://localhost:8080` (ou para `SEED_API_URL`). Em
+produção, o `vercel.json` faz o mesmo para a API publicada.
 
 ### Verificações
 

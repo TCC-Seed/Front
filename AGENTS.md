@@ -9,6 +9,11 @@ O servidor de desenvolvimento não sobe sozinho: rode `pnpm install` e `pnpm dev
 (`http://localhost:5173`). Para ter dados, suba o backend (`TCC-Seed/Service`) em
 `http://localhost:8080`.
 
+O navegador nunca chama a API direto: o front chama a própria origem no prefixo `/api-seed`, e um
+proxy repassa sem o prefixo — o do Vite em desenvolvimento (`config/proxy-api.ts`, alvo
+`SEED_API_URL` ou `http://localhost:8080`) e o rewrite do `vercel.json` em produção. Assim não há
+CORS, e os cookies de sessão e de CSRF ficam na origem do front.
+
 ## Verificações (todas precisam passar antes de um PR)
 
 ```bash
