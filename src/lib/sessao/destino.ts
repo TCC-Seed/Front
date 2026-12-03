@@ -5,7 +5,7 @@ const TELA_INICIAL: Readonly<Record<TipoUsuario, string>> = {
   FUNCIONARIO: "/app/funcionario/painel",
 };
 
-const ORIGEM_DE_REFERENCIA = "http://seed.invalid";
+const ORIGEM_DE_REFERENCIA = "https://seed.invalid";
 
 export function telaInicial(tipo: TipoUsuario): string {
   return TELA_INICIAL[tipo];
