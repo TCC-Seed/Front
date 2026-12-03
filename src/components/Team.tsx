@@ -1,5 +1,3 @@
-"use client";
-
 import FadeIn from "./ui/FadeIn";
 
 const TAGS = ["Engenharia de Software", "Saúde Universitária", "Aplicativo Mobile", "Dados em Saúde"];

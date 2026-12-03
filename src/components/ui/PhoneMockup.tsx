@@ -1,5 +1,3 @@
-"use client";
-
 import SeedLogo from "./SeedLogo";
 
 const STATS = [

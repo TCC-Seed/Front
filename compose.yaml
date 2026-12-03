@@ -36,8 +36,7 @@ services:
     ports:
       - '5173:5173'
     environment:
-      - VITE_API_URL=${SERVICE_URL}
-      - VITE_JWT_STORAGE_KEY=${JWT_STORAGE_KEY}
+      - SEED_API_URL=http://service:8080
     volumes:
       - .:/app
       - /app/node_modules

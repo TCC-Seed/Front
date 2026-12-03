@@ -1,41 +1,38 @@
-# figma-make-app
+# Seed — Front
 
-React + Vite + Tailwind CSS project running inside Figma Make.
+PWA de promoção da saúde para instituições de ensino superior (TCC de Engenharia de Software,
+UnB). React 19, Vite 8, TypeScript, Tailwind CSS v4, pnpm.
 
-## Development Server
+## Como rodar
 
-A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
+O servidor de desenvolvimento não sobe sozinho: rode `pnpm install` e `pnpm dev`
+(`http://localhost:5173`). Para ter dados, suba o backend (`TCC-Seed/Service`) em
+`http://localhost:8080`.
 
-- Preview URL: The user can access the running app through the preview panel
-- Hot reload: Changes to source files are reflected immediately
+## Verificações (todas precisam passar antes de um PR)
 
-## Project Structure
+```bash
+pnpm format:check   # oxfmt
+pnpm lint           # oxlint, avisos contam como erro
+pnpm typecheck      # tsc --noEmit
+pnpm test           # Vitest + Testing Library + MSW (jsdom)
+pnpm build
+```
 
-This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
+## Estrutura
 
-- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work
-- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
-- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
-- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
-- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
-- `.mise.toml` - Toolchain versions for Node.js and pnpm
+- `src/main.tsx` — ponto de entrada; importa `src/index.css` e monta `src/App.tsx`.
+- `src/App.tsx` — componente raiz.
+- `src/pages/` — páginas (a landing é `LandingPage`).
+- `src/components/` — componentes; os da landing ficam na raiz da pasta e em `ui/`.
+- `src/test/` — configuração dos testes (`setup.ts`) e o servidor MSW (`servidor.ts`).
+- `src/index.css` — Tailwind v4 (`@import "tailwindcss"`) e o tema.
 
-## Dependencies
+## Regras
 
-- Runtime: React 19 and React DOM 19
-- Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
-- Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
-- Formatting: oxfmt
-
-## Styling
-
-This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import 'tailwindcss';`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
-
-`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
-
-## Code quality
-
-- Use double quotes for strings containing apostrophes (`"We're here to help"`), or escape them in single-quoted strings. An unescaped apostrophe in a single-quoted string breaks the build.
-- Ensure JSX tags are closed and braces are balanced.
-- Export components as default exports.
+- Componentes com export default.
+- Vocabulário do domínio em português, como no glossário do Service (`CONTEXT.md`): estudante,
+  funcionário, IES, formulário base, formulário personalizado, publicação, evento.
+- A sessão vive no cookie `HttpOnly` `seed_cookie`: o front nunca lê nem guarda token. Toda
+  chamada usa `credentials: "include"`.
+- Testes ao lado do código, com o sufixo `.test.ts(x)`.

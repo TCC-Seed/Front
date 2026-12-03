@@ -1,9 +1,5 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import SeedLogo from "@/components/ui/SeedLogo";
-
-type Page = "home" | "login";
 
 const NAV_LINKS = [
   { href: "#sobre", label: "Sobre" },
@@ -12,7 +8,7 @@ const NAV_LINKS = [
   { href: "#metodologia", label: "Metodologia" },
 ];
 
-export default function Nav({ onNavigate }: { onNavigate: (p: Page) => void }) {
+export default function Nav() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -21,12 +17,6 @@ export default function Nav({ onNavigate }: { onNavigate: (p: Page) => void }) {
     window.addEventListener("scroll", handler);
     return () => window.removeEventListener("scroll", handler);
   }, []);
-
-  const goLogin = (e: React.MouseEvent) => {
-    e.preventDefault();
-    onNavigate("login");
-    window.scrollTo(0, 0);
-  };
 
   return (
     <header
@@ -44,8 +34,7 @@ export default function Nav({ onNavigate }: { onNavigate: (p: Page) => void }) {
     >
       <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: "64px" }}>
         <a
-          href="#"
-          onClick={(e) => { e.preventDefault(); onNavigate("home"); window.scrollTo(0, 0); }}
+          href="#sobre"
           style={{ display: "flex", alignItems: "center", gap: "10px", textDecoration: "none" }}
         >
           <SeedLogo size={32} />
@@ -63,8 +52,7 @@ export default function Nav({ onNavigate }: { onNavigate: (p: Page) => void }) {
             >{l.label}</a>
           ))}
           <a
-            href="#/login"
-            onClick={goLogin}
+            href="/app"
             style={{ fontFamily: "var(--font-body)", fontSize: "13px", fontWeight: 500, color: "#0d1117", background: "#4ade80", padding: "8px 20px", borderRadius: "6px", textDecoration: "none", transition: "background 0.2s" }}
             onMouseEnter={(e) => (e.currentTarget.style.background = "#22c55e")}
             onMouseLeave={(e) => (e.currentTarget.style.background = "#4ade80")}
@@ -88,7 +76,7 @@ export default function Nav({ onNavigate }: { onNavigate: (p: Page) => void }) {
           {NAV_LINKS.map((l) => (
             <a key={l.href} href={l.href} onClick={() => setOpen(false)} style={{ display: "block", padding: "12px 0", fontFamily: "var(--font-body)", fontSize: "16px", color: "#a8bfb0", textDecoration: "none", borderBottom: "1px solid #2a3540" }}>{l.label}</a>
           ))}
-          <a href="#/login" onClick={(e) => { e.preventDefault(); setOpen(false); goLogin(e); }} style={{ display: "block", marginTop: "16px", textAlign: "center", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: "15px", color: "#0d1117", background: "#4ade80", padding: "12px", borderRadius: "8px", textDecoration: "none" }}>Entrar</a>
+          <a href="/app" style={{ display: "block", marginTop: "16px", textAlign: "center", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: "15px", color: "#0d1117", background: "#4ade80", padding: "12px", borderRadius: "8px", textDecoration: "none" }}>Entrar</a>
         </div>
       )}
 
