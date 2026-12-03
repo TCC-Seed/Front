@@ -10,6 +10,9 @@ describe("LandingPage", () => {
     for (const link of screen.getAllByRole("link", { name: "Entrar" })) {
       expect(link).toHaveAttribute("href", "/app");
     }
-    expect(screen.getByRole("link", { name: /Acessar plataforma/ })).toHaveAttribute("href", "/app");
+    expect(screen.getByRole("link", { name: /Acessar plataforma/ })).toHaveAttribute(
+      "href",
+      "/app",
+    );
   });
 });

@@ -35,16 +35,16 @@ Este projeto foi desenvolvido como **Trabalho de Conclusão de Curso (TCC)**.
 
 ## Tecnologias Utilizadas
 
-| Camada           | Tecnologia                              |
-| ---------------- | --------------------------------------- |
-| Linguagem        | TypeScript                              |
-| Biblioteca de UI | React 19                                |
-| Build Tool       | Vite 8                                  |
-| Estilização      | Tailwind CSS v4                         |
-| Testes           | Vitest, Testing Library e MSW           |
-| Qualidade        | oxlint (lint) e oxfmt (formatação)      |
-| Pacotes          | pnpm                                    |
-| Containerização  | Docker + Docker Compose                 |
+| Camada           | Tecnologia                         |
+| ---------------- | ---------------------------------- |
+| Linguagem        | TypeScript                         |
+| Biblioteca de UI | React 19                           |
+| Build Tool       | Vite 8                             |
+| Estilização      | Tailwind CSS v4                    |
+| Testes           | Vitest, Testing Library e MSW      |
+| Qualidade        | oxlint (lint) e oxfmt (formatação) |
+| Pacotes          | pnpm                               |
+| Containerização  | Docker + Docker Compose            |
 
 ---
 
