@@ -7,6 +7,11 @@ export type UsuarioResponse = {
   tipo: TipoUsuario;
 };
 
+export type Sessao = {
+  tipo: TipoUsuario;
+  username: string;
+};
+
 export type LoginRequest = {
   username: string;
   senha: string;

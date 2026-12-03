@@ -1,12 +1,24 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import { RouterProvider, createMemoryRouter } from "react-router";
+import { http, HttpResponse } from "msw";
+import { createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { rotas } from "./rotas";
+import AppMontado, { criarApp } from "@/app/criarApp";
+import { servidor } from "@/test/servidor";
+
+function logadoComo(papel: "estudante" | "funcionario") {
+  servidor.use(
+    http.get(`/api-seed/${papel}`, () => HttpResponse.json({ username: "pessoa" })),
+    http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
+  );
+}
 
 function abrir(endereco: string) {
-  const roteador = createMemoryRouter(rotas, { initialEntries: [endereco] });
-  render(<RouterProvider router={roteador} />);
-  return roteador;
+  logadoComo(endereco.startsWith("/app/funcionario") ? "funcionario" : "estudante");
+  const app = criarApp({
+    criarRoteador: (rotas) => createMemoryRouter(rotas, { initialEntries: [endereco] }),
+  });
+  render(<AppMontado {...app} />);
+  return app.roteador;
 }
 
 describe("rotas", () => {
@@ -31,9 +43,9 @@ describe("rotas", () => {
     ["/app/funcionario/eventos", "Eventos", "US17–US19"],
     ["/app/conta", "Minha conta", "US3/US4/US13"],
     ["/cadastro", "Cadastro", "US1/US2"],
-  ])("o endereço %s abre a própria tela", (endereco, titulo, historia) => {
+  ])("o endereço %s abre a própria tela", async (endereco, titulo, historia) => {
     abrir(endereco);
-    expect(screen.getByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
     expect(screen.getByText(new RegExp(historia))).toBeInTheDocument();
   });
 

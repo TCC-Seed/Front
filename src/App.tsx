@@ -1,8 +1,7 @@
-import { RouterProvider, createBrowserRouter } from "react-router";
-import { rotas } from "./rotas";
+import AppMontado, { criarApp } from "./app/criarApp";
 
-const roteador = createBrowserRouter(rotas);
+const app = criarApp();
 
 export default function App() {
-  return <RouterProvider router={roteador} />;
+  return <AppMontado {...app} />;
 }

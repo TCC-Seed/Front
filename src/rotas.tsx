@@ -1,5 +1,7 @@
 import { Navigate, type RouteObject } from "react-router";
 import EmConstrucao from "@/components/estado/EmConstrucao";
+import EntradaDoApp from "@/components/sessao/EntradaDoApp";
+import RotaProtegida from "@/components/sessao/RotaProtegida";
 import {
   TELA_DA_CONTA,
   TELAS_DO_ESTUDANTE,
@@ -21,9 +23,10 @@ export const rotas: RouteObject[] = [
   {
     path: "/app",
     children: [
-      { index: true, element: <EmConstrucao titulo="Seed" /> },
+      { index: true, element: <EntradaDoApp /> },
       {
         path: "estudante",
+        element: <RotaProtegida papel="ESTUDANTE" />,
         children: [
           { index: true, element: <Navigate to={telaInicial("ESTUDANTE")} replace /> },
           ...TELAS_DO_ESTUDANTE.map(rotaDaTela),
@@ -31,12 +34,13 @@ export const rotas: RouteObject[] = [
       },
       {
         path: "funcionario",
+        element: <RotaProtegida papel="FUNCIONARIO" />,
         children: [
           { index: true, element: <Navigate to={telaInicial("FUNCIONARIO")} replace /> },
           ...TELAS_DO_FUNCIONARIO.map(rotaDaTela),
         ],
       },
-      rotaDaTela(TELA_DA_CONTA),
+      { element: <RotaProtegida />, children: [rotaDaTela(TELA_DA_CONTA)] },
     ],
   },
   { path: "*", element: <NaoEncontradaPage /> },
