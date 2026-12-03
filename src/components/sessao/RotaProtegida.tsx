@@ -18,7 +18,7 @@ export default function RotaProtegida({ papel }: Props) {
         }
         if (papel && sessao.tipo !== papel)
           return <Navigate to={telaInicial(sessao.tipo)} replace />;
-        return <Outlet />;
+        return <Outlet context={sessao} />;
       }}
     </ComSessao>
   );

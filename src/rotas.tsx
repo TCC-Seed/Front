@@ -1,4 +1,6 @@
 import { Navigate, type RouteObject } from "react-router";
+import LayoutApp from "@/components/app/LayoutApp";
+import TelaAvulsa from "@/components/app/TelaAvulsa";
 import EmConstrucao from "@/components/estado/EmConstrucao";
 import EntradaDoApp from "@/components/sessao/EntradaDoApp";
 import RotaProtegida from "@/components/sessao/RotaProtegida";
@@ -16,10 +18,28 @@ function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {
   return { path: caminho, element: <EmConstrucao titulo={titulo} historia={historia} /> };
 }
 
+function comLayout(telas: readonly Tela[]): RouteObject {
+  return { element: <LayoutApp />, children: telas.map(rotaDaTela) };
+}
+
 export const rotas: RouteObject[] = [
   { path: "/", element: <LandingPage /> },
-  { path: "/entrar", element: <EmConstrucao titulo="Entrar" /> },
-  { path: "/cadastro", element: <EmConstrucao titulo="Cadastro" historia="US1/US2" /> },
+  {
+    path: "/entrar",
+    element: (
+      <TelaAvulsa>
+        <EmConstrucao titulo="Entrar" />
+      </TelaAvulsa>
+    ),
+  },
+  {
+    path: "/cadastro",
+    element: (
+      <TelaAvulsa>
+        <EmConstrucao titulo="Cadastro" historia="US1/US2" />
+      </TelaAvulsa>
+    ),
+  },
   {
     path: "/app",
     children: [
@@ -29,7 +49,7 @@ export const rotas: RouteObject[] = [
         element: <RotaProtegida papel="ESTUDANTE" />,
         children: [
           { index: true, element: <Navigate to={telaInicial("ESTUDANTE")} replace /> },
-          ...TELAS_DO_ESTUDANTE.map(rotaDaTela),
+          comLayout(TELAS_DO_ESTUDANTE),
         ],
       },
       {
@@ -37,10 +57,10 @@ export const rotas: RouteObject[] = [
         element: <RotaProtegida papel="FUNCIONARIO" />,
         children: [
           { index: true, element: <Navigate to={telaInicial("FUNCIONARIO")} replace /> },
-          ...TELAS_DO_FUNCIONARIO.map(rotaDaTela),
+          comLayout(TELAS_DO_FUNCIONARIO),
         ],
       },
-      { element: <RotaProtegida />, children: [rotaDaTela(TELA_DA_CONTA)] },
+      { element: <RotaProtegida />, children: [comLayout([TELA_DA_CONTA])] },
     ],
   },
   { path: "*", element: <NaoEncontradaPage /> },

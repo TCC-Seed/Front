@@ -1,4 +1,22 @@
 @import "tailwindcss";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/roboto/latin-700.css";
+@import "@fontsource/julius-sans-one/latin-400.css";
+
+@theme {
+  --color-menta: #75caa8;
+  --color-menta-escuro: #2f7a5c;
+  --color-tinta: #1a1a1a;
+  --color-humor-1: #1b993d;
+  --color-humor-2: #83fa8b;
+  --color-humor-3: #e5f08c;
+  --color-humor-4: #ff9500;
+  --color-humor-5: #fa7f7f;
+  --font-marca: "Julius Sans One", sans-serif;
+  --font-titulo: "Roboto", sans-serif;
+  --font-texto: "Inter", sans-serif;
+}
 
 :root {
   --font-display: "Fraunces", serif;

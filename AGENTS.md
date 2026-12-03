@@ -30,13 +30,18 @@ pnpm build
 - `src/App.tsx` — componente raiz; monta o roteador (React Router).
 - `src/rotas.tsx` — todas as rotas do app. Os endereços das abas vêm de `src/lib/navegacao/telas.ts`.
 - `src/pages/` — páginas (a landing é `LandingPage`).
-- `src/components/` — componentes; os da landing ficam na raiz da pasta e em `ui/`; os estados
-  reaproveitáveis (`EmConstrucao`…) em `estado/`.
+- `src/components/` — componentes; os da landing ficam na raiz da pasta e em `ui/`; a casca do app
+  (`LayoutApp`, `Cabecalho`, `BarraInferior`) em `app/`; a sessão (`RotaProtegida`…) em `sessao/`;
+  os estados reaproveitáveis (`Carregando`, `ErroComTentarDeNovo`, `Vazio`, `EmConstrucao`) em
+  `estado/`.
 - `src/lib/api/` — cliente HTTP único (`api`), erros (`ErroApi`, `ErroDeRede`) e tipos da API.
 - `src/lib/sessao/destino.ts` — tela inicial de cada papel e validação do parâmetro `voltar`
   (só caminhos internos `/app/...`, contra redirecionamento aberto).
 - `src/test/` — configuração dos testes (`setup.ts`) e o servidor MSW (`servidor.ts`).
-- `src/index.css` — Tailwind v4 (`@import "tailwindcss"`) e o tema.
+- `src/lib/navegacao/telas.ts` — as abas de cada papel (rótulo, ícone, história que a tela traz).
+- `src/lib/tema/` — cor da barra do navegador e razão de contraste (WCAG).
+- `src/index.css` — Tailwind v4 (`@import "tailwindcss"`), as fontes locais e o tema (`@theme`):
+  `menta`, `menta-escuro`, `tinta`, `humor-1..5`, `font-marca`, `font-titulo`, `font-texto`.
 
 ## Regras
 
@@ -46,3 +51,6 @@ pnpm build
 - A sessão vive no cookie `HttpOnly` `seed_cookie`: o front nunca lê nem guarda token. Toda
   chamada usa `credentials: "include"`.
 - Testes ao lado do código, com o sufixo `.test.ts(x)`.
+- Nunca texto branco sobre o menta: texto sobre o menta é `tinta`; texto verde sobre branco é
+  `menta-escuro`. Um teste confere o contraste (≥ 4,5:1) a partir do `index.css`.
+- A landing mantém o próprio visual (fundo escuro, Google Fonts); as telas do app usam o tema.
