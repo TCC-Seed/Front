@@ -2,13 +2,18 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse, type HttpResponseResolver } from "msw";
 import { createMemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { onlineManager } from "@tanstack/react-query";
+import { afterEach, describe, expect, it } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
 import { CHAVE_DA_PISTA } from "@/lib/sessao/pista";
 import { servidor } from "@/test/servidor";
 
 const estudante = { id: 1, email: "ana@ies.br", username: "ana", tipo: "ESTUDANTE" };
 const funcionario = { id: 2, email: "rui@ies.br", username: "rui", tipo: "FUNCIONARIO" };
+
+afterEach(() => {
+  onlineManager.setOnline(true);
+});
 
 function semSessao() {
   servidor.use(
@@ -195,6 +200,23 @@ describe("erros (RF-6, RF-7)", () => {
     );
     expect(senha).toHaveValue("segredo");
     expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
+  });
+
+  it("com o aparelho sem rede, avisa na hora em vez de ficar esperando a conexão voltar", async () => {
+    semSessao();
+    const corpos = loginResponde(() => HttpResponse.error());
+    abrir();
+    await campos();
+    onlineManager.setOnline(false);
+    await entrarCom("ana", "segredo");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Sem conexão com a internet. Tente de novo.",
+    );
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
+
+    onlineManager.setOnline(true);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(corpos).toHaveLength(1);
   });
 
   it.each([500, 503])("%i diz que o Seed está fora do ar", async (status) => {

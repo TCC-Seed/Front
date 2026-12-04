@@ -18,6 +18,16 @@ class ObservadorDeVisibilidadeDeTeste {
 globalThis.IntersectionObserver ??=
   ObservadorDeVisibilidadeDeTeste as unknown as typeof IntersectionObserver;
 
+HTMLDialogElement.prototype.showModal ??= function abrirComoModal(this: HTMLDialogElement) {
+  this.setAttribute("open", "");
+};
+
+HTMLDialogElement.prototype.close ??= function fechar(this: HTMLDialogElement) {
+  if (!this.hasAttribute("open")) return;
+  this.removeAttribute("open");
+  this.dispatchEvent(new Event("close"));
+};
+
 beforeAll(() => servidor.listen({ onUnhandledFrame: "error" }));
 
 afterEach(() => {

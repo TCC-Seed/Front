@@ -11,6 +11,7 @@ import {
   type Tela,
 } from "@/lib/navegacao/telas";
 import { telaInicial } from "@/lib/sessao/destino";
+import ContaPage from "@/pages/ContaPage";
 import EntrarPage from "@/pages/EntrarPage";
 import LandingPage from "@/pages/LandingPage";
 import NaoEncontradaPage from "@/pages/NaoEncontradaPage";
@@ -54,7 +55,15 @@ export const rotas: RouteObject[] = [
           comLayout(TELAS_DO_FUNCIONARIO),
         ],
       },
-      { element: <RotaProtegida />, children: [comLayout([TELA_DA_CONTA])] },
+      {
+        element: <RotaProtegida />,
+        children: [
+          {
+            element: <LayoutApp />,
+            children: [{ path: TELA_DA_CONTA.caminho, element: <ContaPage /> }],
+          },
+        ],
+      },
     ],
   },
   { path: "*", element: <NaoEncontradaPage /> },

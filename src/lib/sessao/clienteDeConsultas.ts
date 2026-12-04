@@ -41,6 +41,9 @@ export function criarClienteDeConsultas({ aoExpirarSessao, atrasoEntreTentativas
         refetchOnWindowFocus: false,
         ...(atrasoEntreTentativas === undefined ? {} : { retryDelay: atrasoEntreTentativas }),
       },
+      mutations: {
+        networkMode: "always",
+      },
     },
   });
 }
