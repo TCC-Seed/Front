@@ -1,5 +1,6 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { RouterProvider, createBrowserRouter, type RouteObject } from "react-router";
+import AvisoSemConexao from "@/components/app/AvisoSemConexao";
 import { rotas } from "@/rotas";
 import { criarClienteDeConsultas } from "@/lib/sessao/clienteDeConsultas";
 import { destinoSeguro } from "@/lib/sessao/destino";
@@ -51,6 +52,7 @@ export function criarApp({
 export default function AppMontado({ roteador, clienteDeConsultas }: App) {
   return (
     <QueryClientProvider client={clienteDeConsultas}>
+      <AvisoSemConexao />
       <RouterProvider router={roteador} />
     </QueryClientProvider>
   );

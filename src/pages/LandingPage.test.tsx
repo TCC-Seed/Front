@@ -20,4 +20,31 @@ describe("LandingPage", () => {
       "/app",
     );
   });
+
+  it("carrega as fontes do Google só para si, uma vez", () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>,
+    );
+    unmount();
+    render(
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>,
+    );
+    const folhas = document.head.querySelectorAll(
+      'link[rel="stylesheet"][href^="https://fonts.googleapis.com/css2"]',
+    );
+    expect(folhas).toHaveLength(1);
+  });
+
+  it("marca a página para o fundo escuro ficar só na landing", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector("[data-landing]")).not.toBeNull();
+  });
 });

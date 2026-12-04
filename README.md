@@ -26,7 +26,8 @@ Este projeto foi desenvolvido como **Trabalho de Conclusão de Curso (TCC)**.
 ## Funcionalidades
 
 - Landing page do projeto
-- PWA instalável no celular (Android e iOS)
+- PWA instalável no celular (Android e iOS), que abre sem internet e avisa quando há versão nova
+  (service worker gerado pelo `vite-plugin-pwa`; respostas da API nunca ficam em cache)
 - Consumo da API do serviço de back-end com a sessão no cookie `HttpOnly` definido pela API (o
   front não lê nem guarda o token)
 - Interface estilizada com **Tailwind CSS**

@@ -2,12 +2,14 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
+import { VitePWA } from "vite-plugin-pwa";
 import { criarProxyDaApi } from "./config/proxy-api.ts";
+import { opcoesDoPwa } from "./config/pwa.ts";
 
 const proxy = criarProxyDaApi(process.env.SEED_API_URL);
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), VitePWA(opcoesDoPwa)],
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "./src") },
   },

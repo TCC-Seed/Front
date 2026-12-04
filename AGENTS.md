@@ -54,4 +54,10 @@ pnpm build
 - Testes ao lado do código, com o sufixo `.test.ts(x)`.
 - Nunca texto branco sobre o menta: texto sobre o menta é `tinta`; texto verde sobre branco é
   `menta-escuro`. Um teste confere o contraste (≥ 4,5:1) a partir do `index.css`.
-- A landing mantém o próprio visual (fundo escuro, Google Fonts); as telas do app usam o tema.
+- A landing mantém o próprio visual (fundo escuro, Google Fonts); as telas do app usam o tema. A
+  folha do Google Fonts é carregada pela própria `LandingPage`, e o fundo escuro do `body` vale só
+  quando ela está na tela (`body:has([data-landing])`); o resto do app é branco e com fontes locais.
+- PWA pelo `vite-plugin-pwa`, configurado em `config/pwa.ts` (manifest, atalhos e Workbox). Nenhuma
+  resposta de `/api-seed` vai para o cache (LGPD). Nova versão por aviso (`AvisoNovaVersao`, no
+  `App.tsx`); sem rede, faixa no topo (`AvisoSemConexao`, no `criarApp`). Não há `sw.js` nem
+  `manifest.json` em `public/`: os dois são gerados no build.

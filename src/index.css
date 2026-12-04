@@ -28,16 +28,21 @@ html {
   scroll-behavior: smooth;
 }
 body {
+  font-family: var(--font-texto);
+  background: #ffffff;
+  color: var(--color-tinta);
+  -webkit-font-smoothing: antialiased;
+}
+body:has([data-landing]) {
   font-family: var(--font-body);
   background: #0d1117;
   color: #e8f0ea;
-  -webkit-font-smoothing: antialiased;
 }
 ::-webkit-scrollbar {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0d1117;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: #2a3540;
