@@ -26,11 +26,15 @@ Este projeto foi desenvolvido como **Trabalho de Conclusão de Curso (TCC)**.
 ## Funcionalidades
 
 - Landing page do projeto
+- Login com usuário e senha; cada papel (estudante e funcionário) cai na própria tela inicial
+- Sessão no cookie `HttpOnly` definido pela API (o front não lê nem guarda o token): continua
+  logado ao recarregar; sessão expirada volta ao login e depois à tela onde a pessoa estava
+- Telas protegidas por papel, com o cabeçalho e a barra inferior do protótipo
+- Minha conta com "Sair", que encerra a sessão também no servidor
 - PWA instalável no celular (Android e iOS), que abre sem internet e avisa quando há versão nova
   (service worker gerado pelo `vite-plugin-pwa`; respostas da API nunca ficam em cache)
-- Consumo da API do serviço de back-end com a sessão no cookie `HttpOnly` definido pela API (o
-  front não lê nem guarda o token)
-- Interface estilizada com **Tailwind CSS**
+- As telas de cada história (registro diário, formulários, feed, eventos…) aparecem como "em
+  construção" até a história correspondente ser feita
 
 ---
 
