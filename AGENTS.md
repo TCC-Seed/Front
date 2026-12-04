@@ -29,7 +29,7 @@ pnpm build
 - `src/main.tsx` — ponto de entrada; importa `src/index.css` e monta `src/App.tsx`.
 - `src/App.tsx` — componente raiz; monta o roteador (React Router).
 - `src/rotas.tsx` — todas as rotas do app. Os endereços das abas vêm de `src/lib/navegacao/telas.ts`.
-- `src/pages/` — páginas (a landing é `LandingPage`).
+- `src/pages/` — páginas (a landing é `LandingPage`; o login, `EntrarPage`, em `/entrar`).
 - `src/components/` — componentes; os da landing ficam na raiz da pasta e em `ui/`; a casca do app
   (`LayoutApp`, `Cabecalho`, `BarraInferior`) em `app/`; a sessão (`RotaProtegida`…) em `sessao/`;
   os estados reaproveitáveis (`Carregando`, `ErroComTentarDeNovo`, `Vazio`, `EmConstrucao`) em

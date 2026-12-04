@@ -11,6 +11,7 @@ import {
   type Tela,
 } from "@/lib/navegacao/telas";
 import { telaInicial } from "@/lib/sessao/destino";
+import EntrarPage from "@/pages/EntrarPage";
 import LandingPage from "@/pages/LandingPage";
 import NaoEncontradaPage from "@/pages/NaoEncontradaPage";
 
@@ -24,14 +25,7 @@ function comLayout(telas: readonly Tela[]): RouteObject {
 
 export const rotas: RouteObject[] = [
   { path: "/", element: <LandingPage /> },
-  {
-    path: "/entrar",
-    element: (
-      <TelaAvulsa>
-        <EmConstrucao titulo="Entrar" />
-      </TelaAvulsa>
-    ),
-  },
+  { path: "/entrar", element: <EntrarPage /> },
   {
     path: "/cadastro",
     element: (
