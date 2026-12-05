@@ -3,23 +3,10 @@ import { LogOut } from "lucide-react";
 import { useId, useRef, type SyntheticEvent } from "react";
 import { useNavigate } from "react-router";
 import EmConstrucao from "@/components/estado/EmConstrucao";
-import { ErroApi, ErroDeRede } from "@/lib/api/erros";
+import { ErroDeRede } from "@/lib/api/erros";
 import { sair } from "@/lib/api/sessao";
 import { TELA_DA_CONTA } from "@/lib/navegacao/telas";
 import { apagarPista } from "@/lib/sessao/pista";
-
-function rotaDeSaidaAusente(erro: unknown) {
-  return erro instanceof ErroApi && (erro.status === 404 || erro.status === 405);
-}
-
-async function encerrarNoServidor() {
-  try {
-    await sair();
-  } catch (erro) {
-    if (!rotaDeSaidaAusente(erro)) throw erro;
-    console.warn("O servidor não tem a rota de saída; a sessão foi encerrada só neste aparelho.");
-  }
-}
 
 function mensagemDoErro(erro: unknown) {
   if (erro instanceof ErroDeRede) return "Conecte-se à internet para sair com segurança.";
@@ -34,7 +21,7 @@ export default function ContaPage() {
   const idDoTitulo = useId();
 
   const saida = useMutation({
-    mutationFn: encerrarNoServidor,
+    mutationFn: sair,
     onSuccess: async () => {
       await navegar("/");
       clienteDeConsultas.clear();

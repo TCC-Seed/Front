@@ -151,18 +151,18 @@ describe("sair (RF-15, RF-16)", () => {
 
 describe("rota de saída ausente no servidor (RF-17)", () => {
   it.each([404, 405])(
-    "com %i, sai neste aparelho e avisa no console sem dado pessoal",
+    "com %i, continua logado e pede para tentar de novo, sem sair só neste aparelho",
     async (status) => {
-      const aviso = vi.spyOn(console, "warn").mockImplementation(() => undefined);
       logoutResponde(() => new HttpResponse(null, { status }));
       const app = abrirConta();
       const { usuario, dialogo } = await pedirParaSair();
       await usuario.click(within(dialogo).getByRole("button", { name: "Sair" }));
 
-      await waitFor(() => expect(app.roteador.state.location.pathname).toBe("/"));
-      await waitFor(() => expect(localStorage.getItem(CHAVE_DA_PISTA)).toBeNull());
-      expect(aviso).toHaveBeenCalledTimes(1);
-      expect(JSON.stringify(aviso.mock.calls)).not.toMatch(/maria/);
+      expect(await within(dialogo).findByRole("alert")).toHaveTextContent(
+        "Não foi possível sair agora. Tente de novo.",
+      );
+      expect(app.roteador.state.location.pathname).toBe("/app/conta");
+      expect(localStorage.getItem(CHAVE_DA_PISTA)).not.toBeNull();
     },
   );
 });
