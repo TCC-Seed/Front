@@ -15,6 +15,7 @@ import ContaPage from "@/pages/ContaPage";
 import EntrarPage from "@/pages/EntrarPage";
 import LandingPage from "@/pages/LandingPage";
 import NaoEncontradaPage from "@/pages/NaoEncontradaPage";
+import PrivacidadePage from "@/pages/PrivacidadePage";
 
 function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {
   return { path: caminho, element: <EmConstrucao titulo={titulo} historia={historia} /> };
@@ -27,6 +28,7 @@ function comLayout(telas: readonly Tela[]): RouteObject {
 export const rotas: RouteObject[] = [
   { path: "/", element: <LandingPage /> },
   { path: "/entrar", element: <EntrarPage /> },
+  { path: "/privacidade", element: <PrivacidadePage /> },
   {
     path: "/cadastro",
     element: (
