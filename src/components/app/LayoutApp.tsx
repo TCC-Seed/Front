@@ -1,0 +1,20 @@
+import { Outlet, useOutletContext } from "react-router";
+import type { Sessao } from "@/lib/api/tipos";
+import { COR_DO_TEMA } from "@/lib/tema/cores";
+import { useCorDoTema } from "@/lib/tema/useCorDoTema";
+import BarraInferior from "./BarraInferior";
+import Cabecalho from "./Cabecalho";
+
+export default function LayoutApp() {
+  const { tipo, username } = useOutletContext<Sessao>();
+  useCorDoTema(COR_DO_TEMA);
+  return (
+    <div className="flex min-h-dvh flex-col bg-white font-texto text-tinta">
+      <Cabecalho username={username} />
+      <main className="mx-auto w-full max-w-(--breakpoint-sm) flex-1 px-4 pb-6">
+        <Outlet />
+      </main>
+      <BarraInferior papel={tipo} />
+    </div>
+  );
+}

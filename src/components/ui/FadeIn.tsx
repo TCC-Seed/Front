@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 
 interface FadeInProps {
@@ -9,12 +7,7 @@ interface FadeInProps {
   style?: React.CSSProperties;
 }
 
-export default function FadeIn({
-  children,
-  delay = 0,
-  className = "",
-  style = {},
-}: FadeInProps) {
+export default function FadeIn({ children, delay = 0, className = "", style = {} }: FadeInProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
 
@@ -25,7 +18,7 @@ export default function FadeIn({
       ([entry]) => {
         if (entry.isIntersecting) setInView(true);
       },
-      { threshold: 0.12 }
+      { threshold: 0.12 },
     );
     obs.observe(el);
     return () => obs.disconnect();
