@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
-import { useId, useRef, useState, type ComponentProps, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import Abertura from "@/components/estado/Abertura";
+import CampoDeTexto from "@/components/formulario/CampoDeTexto";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
 import { entrar } from "@/lib/api/sessao";
 import type { Sessao } from "@/lib/api/tipos";
@@ -176,35 +177,6 @@ function FormularioDeLogin({ sessaoExpirou }: { sessaoExpirou: boolean }) {
       <div aria-hidden className="relative mt-8 h-[16vh] min-h-20 shrink-0">
         <div className="absolute top-0 -right-[15vw] h-[36vh] w-[105vw] max-w-[44rem] rounded-full bg-menta" />
       </div>
-    </div>
-  );
-}
-
-type PropsDoCampo = ComponentProps<"input"> & {
-  rotulo: string;
-  erro?: string;
-};
-
-function CampoDeTexto({ rotulo, erro, ...propsDoInput }: PropsDoCampo) {
-  const id = useId();
-  const idDoErro = `${id}-erro`;
-  return (
-    <div className="flex flex-col">
-      <label htmlFor={id} className="text-sm font-semibold text-gray-700">
-        {rotulo}
-      </label>
-      <input
-        id={id}
-        aria-invalid={erro ? true : undefined}
-        aria-describedby={erro ? idDoErro : undefined}
-        className="min-h-11 border-b-2 border-tinta bg-transparent px-1 text-lg outline-none focus-visible:border-menta-escuro aria-invalid:border-red-700"
-        {...propsDoInput}
-      />
-      {erro && (
-        <p id={idDoErro} className="mt-1 text-sm text-red-700">
-          {erro}
-        </p>
-      )}
     </div>
   );
 }
