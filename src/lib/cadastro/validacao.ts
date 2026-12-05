@@ -106,6 +106,13 @@ export function hojeEmBrasilia(agora: Date = new Date()): string {
   return `${parte("year")}-${parte("month")}-${parte("day")}`;
 }
 
+export function nascimentoMaisRecente(hoje: string): string {
+  const [ano, mes, dia] = hoje.split("-").map(Number);
+  const candidato = `${String(ano - IDADE_MINIMA).padStart(4, "0")}-${hoje.slice(5)}`;
+  if (ehDataValida(candidato)) return candidato;
+  return new Date(Date.UTC(ano - IDADE_MINIMA, mes - 1, dia - 1)).toISOString().slice(0, 10);
+}
+
 function ehDataValida(data: string): boolean {
   const partes = FORMATO_DE_DATA.exec(data);
   if (!partes) return false;

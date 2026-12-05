@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
-import { useRef, useState, type SubmitEvent } from "react";
-import { Link, Navigate, useSearchParams } from "react-router";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 import Abertura from "@/components/estado/Abertura";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
@@ -28,6 +28,15 @@ function credenciaisRecusadas(erro: unknown) {
   return erro instanceof ErroApi && (erro.status === 400 || erro.status === 401);
 }
 
+type ChegadaDoCadastro = { usuario: string; contaCriada: boolean };
+
+function lerChegadaDoCadastro(estado: unknown): ChegadaDoCadastro | null {
+  if (typeof estado !== "object" || estado === null) return null;
+  const { usuario, contaCriada } = estado as Record<string, unknown>;
+  if (typeof usuario !== "string" || usuario === "") return null;
+  return { usuario, contaCriada: contaCriada === true };
+}
+
 function mensagemDoErro(erro: unknown) {
   if (credenciaisRecusadas(erro)) return "Usuário ou senha incorretos.";
   if (erro instanceof ErroDeRede) return "Sem conexão com a internet. Tente de novo.";
@@ -39,6 +48,7 @@ function mensagemDoErro(erro: unknown) {
 
 export default function EntrarPage() {
   const [consulta] = useSearchParams();
+  const { state: estadoDaNavegacao } = useLocation();
   const { data: sessao, isFetching } = useSessao();
   useCorDoTema(COR_DO_TEMA);
 
@@ -48,17 +58,32 @@ export default function EntrarPage() {
     );
   }
   if (sessao === undefined && isFetching) return <Abertura />;
-  return <FormularioDeLogin sessaoExpirou={consulta.get("motivo") === "expirada"} />;
+  return (
+    <FormularioDeLogin
+      sessaoExpirou={consulta.get("motivo") === "expirada"}
+      chegada={lerChegadaDoCadastro(estadoDaNavegacao)}
+    />
+  );
 }
 
-function FormularioDeLogin({ sessaoExpirou }: { sessaoExpirou: boolean }) {
+type PropsDoFormularioDeLogin = {
+  sessaoExpirou: boolean;
+  chegada: ChegadaDoCadastro | null;
+};
+
+function FormularioDeLogin({ sessaoExpirou, chegada }: PropsDoFormularioDeLogin) {
   const clienteDeConsultas = useQueryClient();
-  const [usuario, setUsuario] = useState("");
+  const [usuario, setUsuario] = useState(chegada?.usuario ?? "");
   const [senha, setSenha] = useState("");
   const [erros, setErros] = useState<ErrosDosCampos>({});
   const enviando = useRef(false);
   const campoUsuario = useRef<HTMLInputElement>(null);
   const campoSenha = useRef<HTMLInputElement>(null);
+  const veioDoCadastro = chegada !== null;
+
+  useEffect(() => {
+    if (veioDoCadastro) campoSenha.current?.focus();
+  }, [veioDoCadastro]);
 
   const login = useMutation({
     mutationKey: CHAVE_ENTRAR,
@@ -119,10 +144,16 @@ function FormularioDeLogin({ sessaoExpirou }: { sessaoExpirou: boolean }) {
           <h1 className="text-center font-titulo text-3xl font-bold">Olá</h1>
           <p className="mt-2 text-center font-titulo text-xl">Faça o login na sua conta</p>
 
-          {sessaoExpirou && (
+          {chegada?.contaCriada ? (
             <output className="mt-6 block rounded-xl bg-menta/25 px-4 py-3 text-center">
-              Sua sessão expirou. Entre de novo.
+              Conta criada. Entre com a sua senha.
             </output>
+          ) : (
+            sessaoExpirou && (
+              <output className="mt-6 block rounded-xl bg-menta/25 px-4 py-3 text-center">
+                Sua sessão expirou. Entre de novo.
+              </output>
+            )
           )}
 
           <form noValidate onSubmit={aoEnviar} className="mt-8 flex flex-col gap-6">

@@ -1,13 +1,27 @@
+import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type Dispatch, type ReactNode, type SubmitEvent } from "react";
+import { useNavigate } from "react-router";
+import CampoDeSelecao from "@/components/formulario/CampoDeSelecao";
 import CampoDeSenha from "@/components/formulario/CampoDeSenha";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
+import { cadastrarEstudante } from "@/lib/api/cadastro";
 import type { CampoDoCadastro, Perfil } from "@/lib/cadastro/dados";
 import type { AcaoDoCadastro, EstadoDoCadastro } from "@/lib/cadastro/estado";
-import { hojeEmBrasilia, validarCampos } from "@/lib/cadastro/validacao";
+import { PAISES } from "@/lib/cadastro/paises";
+import { pedidoDoEstudante } from "@/lib/cadastro/pedido";
+import { useIes } from "@/lib/cadastro/useIes";
+import {
+  camposDoFormulario,
+  hojeEmBrasilia,
+  nascimentoMaisRecente,
+  validarCampos,
+} from "@/lib/cadastro/validacao";
+import { VERSAO_DO_AVISO } from "@/lib/privacidade/aviso";
 import CaixaDeAceite from "./CaixaDeAceite";
 import JanelaDoAviso from "./JanelaDoAviso";
+import SeletorDeIes from "./SeletorDeIes";
 
-const CAMPOS_DA_TELA: readonly CampoDoCadastro[] = [
+const CAMPOS_COMUNS: readonly CampoDoCadastro[] = [
   "nome",
   "email",
   "usuario",
@@ -15,6 +29,12 @@ const CAMPOS_DA_TELA: readonly CampoDoCadastro[] = [
   "confirmacao",
   "aceite",
 ];
+
+const OPCOES_DE_PAIS = PAISES.map((pais) => (
+  <option key={pais} value={pais}>
+    {pais}
+  </option>
+));
 
 type CampoDeTextoLivre = Exclude<CampoDoCadastro, "aceite">;
 
@@ -33,8 +53,21 @@ function Grupo({ legenda, children }: { legenda: string; children: ReactNode }) 
   );
 }
 
-export default function FormularioDeCadastro({ estado, despachar }: PropsDoFormulario) {
+export default function FormularioDeCadastro({ perfil, estado, despachar }: PropsDoFormulario) {
   const [avisoAberto, setAvisoAberto] = useState(false);
+  const navegar = useNavigate();
+  const enviando = useRef(false);
+  const ehEstudante = perfil === "estudante";
+  const listaDeIes = useIes(ehEstudante);
+  const semIes = ehEstudante && listaDeIes.data?.length === 0;
+  const cadastroDoEstudante = useMutation({
+    mutationFn: cadastrarEstudante,
+    onSuccess: ({ username }) =>
+      navegar("/entrar", { replace: true, state: { usuario: username, contaCriada: true } }),
+    onSettled: () => {
+      enviando.current = false;
+    },
+  });
   const elementos = useRef<Partial<Record<CampoDoCadastro, HTMLElement | null>>>({});
   const { dados, erros } = estado;
 
@@ -61,10 +94,18 @@ export default function FormularioDeCadastro({ estado, despachar }: PropsDoFormu
 
   function aoEnviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
-    const novosErros = validarCampos(CAMPOS_DA_TELA, dados, hojeEmBrasilia());
-    despachar({ tipo: "mostrarErros", campos: CAMPOS_DA_TELA, erros: novosErros });
-    const primeiro = CAMPOS_DA_TELA.find((campo) => novosErros[campo]);
-    if (primeiro) elementos.current[primeiro]?.focus();
+    if (enviando.current) return;
+    const campos = ehEstudante ? camposDoFormulario(perfil, dados.modoDaIes) : CAMPOS_COMUNS;
+    const novosErros = validarCampos(campos, dados, hojeEmBrasilia());
+    despachar({ tipo: "mostrarErros", campos, erros: novosErros });
+    const primeiro = campos.find((campo) => novosErros[campo]);
+    if (primeiro) {
+      elementos.current[primeiro]?.focus();
+      return;
+    }
+    if (!ehEstudante) return;
+    enviando.current = true;
+    cadastroDoEstudante.mutate(pedidoDoEstudante(dados, VERSAO_DO_AVISO));
   }
 
   return (
@@ -81,7 +122,47 @@ export default function FormularioDeCadastro({ estado, despachar }: PropsDoFormu
           spellCheck={false}
           maxLength={254}
         />
+        {ehEstudante && (
+          <>
+            <CampoDeTexto
+              {...propsDoCampo("matricula")}
+              rotulo="Matrícula"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={30}
+            />
+            <CampoDeTexto
+              {...propsDoCampo("nascimento")}
+              rotulo="Data de nascimento"
+              type="date"
+              autoComplete="bday"
+              max={nascimentoMaisRecente(hojeEmBrasilia())}
+            />
+            <CampoDeSelecao
+              {...propsDoCampo("pais")}
+              rotulo="País de origem"
+              autoComplete="country-name"
+            >
+              {OPCOES_DE_PAIS}
+            </CampoDeSelecao>
+          </>
+        )}
       </Grupo>
+
+      {ehEstudante && (
+        <Grupo legenda="Sua IES">
+          <SeletorDeIes
+            ref={registrar("ies")}
+            valor={dados.ies}
+            erro={erros.ies}
+            aoMudar={(ies) =>
+              despachar({ tipo: "alterar", alteracoes: { ies }, hoje: hojeEmBrasilia() })
+            }
+            aoSair={() => despachar({ tipo: "sair", campo: "ies", hoje: hojeEmBrasilia() })}
+          />
+        </Grupo>
+      )}
 
       <Grupo legenda="Acesso">
         <CampoDeTexto
@@ -113,6 +194,7 @@ export default function FormularioDeCadastro({ estado, despachar }: PropsDoFormu
 
       <button
         type="submit"
+        disabled={semIes}
         className="mx-auto min-h-12 w-full max-w-60 rounded-full bg-menta font-titulo text-xl font-bold shadow-md transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta disabled:opacity-70"
       >
         Criar conta

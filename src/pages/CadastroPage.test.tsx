@@ -1,5 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
@@ -10,6 +10,12 @@ function semSessao() {
   servidor.use(
     http.get("/api-seed/estudante", () => new HttpResponse(null, { status: 401 })),
     http.get("/api-seed/funcionario", () => new HttpResponse(null, { status: 401 })),
+    http.get("/api-seed/IES", () =>
+      HttpResponse.json({
+        content: [{ id: 1, nome: "IESB", regiaoAdministrativa: null }],
+        last: true,
+      }),
+    ),
   );
 }
 
@@ -28,6 +34,11 @@ async function escolha() {
     estudante: await screen.findByRole("link", { name: /Sou estudante/ }),
     funcionario: screen.getByRole("link", { name: /Trabalho na IES/ }),
   };
+}
+
+async function escrever(pessoa: UserEvent, campo: HTMLElement, texto: string) {
+  await pessoa.click(campo);
+  await pessoa.paste(texto);
 }
 
 describe("CadastroPage", () => {
@@ -116,11 +127,17 @@ describe("CadastroPage", () => {
     semSessao();
     const pessoa = userEvent.setup();
     abrir("/cadastro?perfil=estudante");
-    await pessoa.type(await screen.findByRole("textbox", { name: "Nome" }), "Ana");
-    await pessoa.type(screen.getByRole("textbox", { name: "E-mail" }), "ana@ies.br");
-    await pessoa.type(screen.getByRole("textbox", { name: "Usuário" }), "ana");
-    await pessoa.type(screen.getByLabelText("Senha"), "12345678");
-    await pessoa.type(screen.getByLabelText("Confirme a senha"), "12345678");
+    await escrever(pessoa, await screen.findByRole("textbox", { name: "Nome" }), "Ana");
+    await escrever(pessoa, screen.getByRole("textbox", { name: "E-mail" }), "ana@ies.br");
+    await escrever(pessoa, screen.getByRole("textbox", { name: "Matrícula" }), "200012345");
+    fireEvent.change(screen.getByLabelText("Data de nascimento"), {
+      target: { value: "2000-01-01" },
+    });
+    await screen.findByRole("option", { name: "IESB" });
+    await pessoa.selectOptions(screen.getByRole("combobox", { name: "IES" }), "IESB");
+    await escrever(pessoa, screen.getByRole("textbox", { name: "Usuário" }), "ana");
+    await escrever(pessoa, screen.getByLabelText("Senha"), "12345678");
+    await escrever(pessoa, screen.getByLabelText("Confirme a senha"), "12345678");
     await pessoa.click(screen.getByRole("button", { name: "Criar conta" }));
 
     const aceite = screen.getByRole("checkbox", {

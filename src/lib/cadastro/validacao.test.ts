@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { DadosDoCadastro } from "./dados";
-import { camposDoFormulario, hojeEmBrasilia, validarCampo, validarTudo } from "./validacao";
+import {
+  camposDoFormulario,
+  nascimentoMaisRecente,
+  hojeEmBrasilia,
+  validarCampo,
+  validarTudo,
+} from "./validacao";
 
 const HOJE = "2026-12-05";
 
@@ -181,5 +187,17 @@ describe("hojeEmBrasilia", () => {
 
   it("às 3h UTC do dia 6 já é dia 6 em Brasília", () => {
     expect(hojeEmBrasilia(new Date("2026-12-06T03:00:00Z"))).toBe("2026-12-06");
+  });
+});
+
+describe("nascimentoMaisRecente", () => {
+  it.each([
+    ["2026-12-05", "2008-12-05"],
+    ["2026-03-01", "2008-03-01"],
+    ["2026-02-28", "2008-02-28"],
+    ["2028-02-29", "2010-02-28"],
+  ])("em %s, quem nasceu até %s já tem 18 anos", (hoje, esperado) => {
+    expect(nascimentoMaisRecente(hoje)).toBe(esperado);
+    expect(validarCampo("nascimento", com({ nascimento: esperado }), hoje)).toBeUndefined();
   });
 });
