@@ -77,13 +77,21 @@ export function validarCampo(
   return REGRAS[campo](dados, hoje);
 }
 
-export function validarTudo(perfil: Perfil, dados: DadosDoCadastro, hoje: string): ErrosDoCadastro {
+export function validarCampos(
+  campos: readonly CampoDoCadastro[],
+  dados: DadosDoCadastro,
+  hoje: string,
+): ErrosDoCadastro {
   const erros: ErrosDoCadastro = {};
-  for (const campo of camposDoFormulario(perfil, dados.modoDaIes)) {
+  for (const campo of campos) {
     const erro = validarCampo(campo, dados, hoje);
     if (erro) erros[campo] = erro;
   }
   return erros;
+}
+
+export function validarTudo(perfil: Perfil, dados: DadosDoCadastro, hoje: string): ErrosDoCadastro {
+  return validarCampos(camposDoFormulario(perfil, dados.modoDaIes), dados, hoje);
 }
 
 export function hojeEmBrasilia(agora: Date = new Date()): string {

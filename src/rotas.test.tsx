@@ -42,14 +42,13 @@ describe("rotas", () => {
     ["/app/funcionario/feed", "Feed", "US21–US23"],
     ["/app/funcionario/eventos", "Eventos", "US17–US19"],
     ["/app/conta", "Minha conta", "US3/US4/US13"],
-    ["/cadastro", "Cadastro", "US1/US2"],
   ])("o endereço %s abre a própria tela", async (endereco, titulo, historia) => {
     abrir(endereco);
     expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
     expect(screen.getByText(new RegExp(historia))).toBeInTheDocument();
   });
 
-  it.each(["/entrar", "/app"])("o endereço %s existe", (endereco) => {
+  it.each(["/entrar", "/app", "/cadastro", "/privacidade"])("o endereço %s existe", (endereco) => {
     abrir(endereco);
     expect(screen.queryByText("Página não encontrada")).not.toBeInTheDocument();
   });

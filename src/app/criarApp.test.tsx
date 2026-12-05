@@ -218,13 +218,17 @@ describe("sessão que expira no uso (RF-11, RF-12)", () => {
   });
 
   it("401 fora do app leva ao login sem tela de volta", async () => {
+    sessaoDe(null);
     const app = abrir("/cadastro");
+    await screen.findByRole("heading", { name: "Criar conta" });
     await falharUmaChamada(app, 401);
     await waitFor(() => expect(app.endereco_atual()).toBe("/entrar?motivo=expirada"));
   });
 
   it("401 já no login não troca o endereço", async () => {
+    sessaoDe(null);
     const app = abrir("/entrar?voltar=%2Fapp%2Festudante%2Ffeed");
+    await screen.findByRole("heading", { name: "Olá" });
     await falharUmaChamada(app, 401);
     expect(app.endereco_atual()).toBe("/entrar?voltar=%2Fapp%2Festudante%2Ffeed");
     expect(app.clienteDeConsultas.getQueryData(["sessao"])).toBeNull();
