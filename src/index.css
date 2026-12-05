@@ -1,23 +1,68 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/roboto/latin-700.css";
+@import "@fontsource/julius-sans-one/latin-400.css";
 
-:root {
-  --font-display: 'Fraunces', serif;
-  --font-body: 'DM Sans', sans-serif;
-  --font-mono: 'DM Mono', monospace;
+@theme {
+  --color-menta: #75caa8;
+  --color-menta-escuro: #2f7a5c;
+  --color-tinta: #1a1a1a;
+  --color-humor-1: #1b993d;
+  --color-humor-2: #83fa8b;
+  --color-humor-3: #e5f08c;
+  --color-humor-4: #ff9500;
+  --color-humor-5: #fa7f7f;
+  --font-marca: "Julius Sans One", sans-serif;
+  --font-titulo: "Roboto", sans-serif;
+  --font-texto: "Inter", sans-serif;
 }
 
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+:root {
+  --font-display: "Fraunces", serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-mono: "DM Mono", monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
 body {
+  font-family: var(--font-texto);
+  background: #ffffff;
+  color: var(--color-tinta);
+  -webkit-font-smoothing: antialiased;
+}
+body:has([data-landing]) {
   font-family: var(--font-body);
   background: #0d1117;
   color: #e8f0ea;
-  -webkit-font-smoothing: antialiased;
 }
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: #0d1117; }
-::-webkit-scrollbar-thumb { background: #2a3540; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #4ade80; }
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a3540;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4ade80;
+}
 
-@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

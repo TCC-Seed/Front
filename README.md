@@ -9,7 +9,7 @@
 [![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 </div>
 
-Interface web responsável pela coleta e visualização de dados sobre humor, hábitos e saúde geral de estudantes universitários, consumindo a API autenticada via **JWT**.
+Interface web responsável pela coleta e visualização de dados sobre humor, hábitos e saúde geral de estudantes universitários, consumindo a API autenticada do serviço de back-end.
 
 ---
 
@@ -25,24 +25,31 @@ Este projeto foi desenvolvido como **Trabalho de Conclusão de Curso (TCC)**.
 
 ## Funcionalidades
 
-- Autenticação de usuários com armazenamento de token **JWT**
-- Consumo dos endpoints da API do serviço de back-end
-- Interface estilizada com **Tailwind CSS**
-- Ambiente de desenvolvimento totalmente containerizado com **Docker Compose**, incluindo hot reload
-- Orquestração local junto com o serviço de back-end e o banco de dados **PostgreSQL**
+- Landing page do projeto
+- Login com usuário e senha; cada papel (estudante e funcionário) cai na própria tela inicial
+- Sessão no cookie `HttpOnly` definido pela API (o front não lê nem guarda o token): continua
+  logado ao recarregar; sessão expirada volta ao login e depois à tela onde a pessoa estava
+- Telas protegidas por papel, com o cabeçalho e a barra inferior do protótipo
+- Minha conta com "Sair", que encerra a sessão também no servidor
+- PWA instalável no celular (Android e iOS), que abre sem internet e avisa quando há versão nova
+  (service worker gerado pelo `vite-plugin-pwa`; respostas da API nunca ficam em cache)
+- As telas de cada história (registro diário, formulários, feed, eventos…) aparecem como "em
+  construção" até a história correspondente ser feita
 
 ---
 
 ## Tecnologias Utilizadas
 
-| Camada          | Tecnologia          |
-| ---------------- | -------------------- |
-| Linguagem         | TypeScript            |
-| Biblioteca de UI  | React 19              |
-| Build Tool        | Vite                  |
-| Estilização       | Tailwind CSS          |
-| Formatação        | oxfmt                 |
-| Containerização   | Docker + Docker Compose |
+| Camada           | Tecnologia                         |
+| ---------------- | ---------------------------------- |
+| Linguagem        | TypeScript                         |
+| Biblioteca de UI | React 19                           |
+| Build Tool       | Vite 8                             |
+| Estilização      | Tailwind CSS v4                    |
+| Testes           | Vitest, Testing Library e MSW      |
+| Qualidade        | oxlint (lint) e oxfmt (formatação) |
+| Pacotes          | pnpm                               |
+| Containerização  | Docker + Docker Compose            |
 
 ---
 
@@ -50,46 +57,49 @@ Este projeto foi desenvolvido como **Trabalho de Conclusão de Curso (TCC)**.
 
 ### Pré-requisitos
 
-- [Docker](https://www.docker.com/) e Docker Compose
-- Make *(opcional, mas recomendado)*
+- [Node.js](https://nodejs.org/) 24 e [pnpm](https://pnpm.io/) (`corepack enable`)
+- O back-end ([TCC-Seed/Service](https://github.com/TCC-Seed/Service)) rodando em
+  `http://localhost:8080`, para as telas que usam dados
 
-### Configuração
-
-Copie o arquivo de exemplo de variáveis de ambiente e ajuste os valores conforme necessário:
-
-```bash
-cp .env.example .env
-```
-
-O `.env` deve conter a URL do serviço de back-end, o token de segurança usado internamente e a chave de armazenamento do JWT no navegador:
-
-```env
-POSTGRES_DB=mydatabase
-POSTGRES_USER=myuser
-POSTGRES_PASSWORD=secret
-
-SERVICE_URL=http://localhost:8080
-JWT_SECRET=troque-por-uma-chave-secreta-longa-e-aleatoria-aqui
-JWT_EXPIRATION=3600000
-
-JWT_STORAGE_KEY=tcc_seed_token
-```
-
-### Executando com Docker Compose
-
-Subindo tudo (front-end, back-end e banco de dados) em primeiro plano, com build:
+### Desenvolvimento
 
 ```bash
-make run
+pnpm install
+pnpm dev
 ```
 
-Ou, sem o Makefile:
+A aplicação abre em http://localhost:5173. As chamadas à API passam pela própria origem, no
+prefixo `/api-seed`, e o Vite repassa para `http://localhost:8080` (ou para `SEED_API_URL`). Em
+produção, o `vercel.json` faz o mesmo para a API publicada.
+
+### Verificações
+
+Rodam também a cada pull request:
 
 ```bash
-docker compose up --build
+pnpm format:check   # formatação (oxfmt)
+pnpm lint           # lint (oxlint)
+pnpm typecheck      # tipos (tsc)
+pnpm test           # testes (Vitest)
+pnpm build          # build de produção
 ```
 
-### Outros comandos disponíveis (Makefile)
+### Com Docker Compose
+
+Copie o arquivo de exemplo de variáveis de ambiente e ajuste os valores:
+
+```bash
+cp .example.env .env
+```
+
+Suba front-end, back-end e banco:
+
+```bash
+make run        # ou: docker compose up --build
+```
+
+O banco do Compose sobe vazio, sem as tabelas do back-end. Para dados, use os scripts de banco do
+repositório Service.
 
 ```bash
 make up        # sobe os containers
@@ -100,10 +110,10 @@ make clean     # remove containers e volumes (reseta o banco de dados)
 
 ### Acessando a aplicação
 
-| Recurso     | URL                          |
-| ------------ | ----------------------------- |
-| Front-end     | http://localhost:5173        |
-| API (back-end) | http://localhost:8080       |
+| Recurso        | URL                   |
+| -------------- | --------------------- |
+| Front-end      | http://localhost:5173 |
+| API (back-end) | http://localhost:8080 |
 
 ---
 

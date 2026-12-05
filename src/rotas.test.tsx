@@ -1,0 +1,75 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { createMemoryRouter } from "react-router";
+import { describe, expect, it } from "vitest";
+import AppMontado, { criarApp } from "@/app/criarApp";
+import { servidor } from "@/test/servidor";
+
+function logadoComo(papel: "estudante" | "funcionario") {
+  servidor.use(
+    http.get(`/api-seed/${papel}`, () => HttpResponse.json({ username: "pessoa" })),
+    http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
+  );
+}
+
+function abrir(endereco: string) {
+  logadoComo(endereco.startsWith("/app/funcionario") ? "funcionario" : "estudante");
+  const app = criarApp({
+    criarRoteador: (rotas) => createMemoryRouter(rotas, { initialEntries: [endereco] }),
+  });
+  render(<AppMontado {...app} />);
+  return app.roteador;
+}
+
+describe("rotas", () => {
+  it("abre a landing em /", () => {
+    abrir("/");
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Acessar plataforma/ })).toHaveAttribute(
+      "href",
+      "/app",
+    );
+  });
+
+  it.each([
+    ["/app/estudante/registro", "Registro diário", "US5/US11"],
+    ["/app/estudante/estatistica", "Estatística", "US8"],
+    ["/app/estudante/faq", "FAQ", "PLUS01"],
+    ["/app/estudante/calendario", "Calendário", "US20"],
+    ["/app/estudante/feed", "Feed", "US24"],
+    ["/app/funcionario/painel", "Painel", "US6"],
+    ["/app/funcionario/formularios", "Formulários", "US9/US10"],
+    ["/app/funcionario/feed", "Feed", "US21–US23"],
+    ["/app/funcionario/eventos", "Eventos", "US17–US19"],
+    ["/app/conta", "Minha conta", "US3/US4/US13"],
+    ["/cadastro", "Cadastro", "US1/US2"],
+  ])("o endereço %s abre a própria tela", async (endereco, titulo, historia) => {
+    abrir(endereco);
+    expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(historia))).toBeInTheDocument();
+  });
+
+  it.each(["/entrar", "/app"])("o endereço %s existe", (endereco) => {
+    abrir(endereco);
+    expect(screen.queryByText("Página não encontrada")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["/app/estudante", "/app/estudante/registro"],
+    ["/app/funcionario", "/app/funcionario/painel"],
+  ])("%s sem aba vai para a tela inicial do papel", async (endereco, destino) => {
+    const roteador = abrir(endereco);
+    await waitFor(() => expect(roteador.state.location.pathname).toBe(destino));
+  });
+
+  it.each(["/qualquer", "/app/estudante/inexistente", "/app/conta/mais", "/entrar/mais"])(
+    "%s mostra a página não encontrada com o caminho para o app",
+    (endereco) => {
+      abrir(endereco);
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Página não encontrada" }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Ir para o app" })).toHaveAttribute("href", "/app");
+    },
+  );
+});

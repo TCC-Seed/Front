@@ -1,0 +1,70 @@
+import { Navigate, type RouteObject } from "react-router";
+import LayoutApp from "@/components/app/LayoutApp";
+import TelaAvulsa from "@/components/app/TelaAvulsa";
+import EmConstrucao from "@/components/estado/EmConstrucao";
+import EntradaDoApp from "@/components/sessao/EntradaDoApp";
+import RotaProtegida from "@/components/sessao/RotaProtegida";
+import {
+  TELA_DA_CONTA,
+  TELAS_DO_ESTUDANTE,
+  TELAS_DO_FUNCIONARIO,
+  type Tela,
+} from "@/lib/navegacao/telas";
+import { telaInicial } from "@/lib/sessao/destino";
+import ContaPage from "@/pages/ContaPage";
+import EntrarPage from "@/pages/EntrarPage";
+import LandingPage from "@/pages/LandingPage";
+import NaoEncontradaPage from "@/pages/NaoEncontradaPage";
+
+function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {
+  return { path: caminho, element: <EmConstrucao titulo={titulo} historia={historia} /> };
+}
+
+function comLayout(telas: readonly Tela[]): RouteObject {
+  return { element: <LayoutApp />, children: telas.map(rotaDaTela) };
+}
+
+export const rotas: RouteObject[] = [
+  { path: "/", element: <LandingPage /> },
+  { path: "/entrar", element: <EntrarPage /> },
+  {
+    path: "/cadastro",
+    element: (
+      <TelaAvulsa>
+        <EmConstrucao titulo="Cadastro" historia="US1/US2" />
+      </TelaAvulsa>
+    ),
+  },
+  {
+    path: "/app",
+    children: [
+      { index: true, element: <EntradaDoApp /> },
+      {
+        path: "estudante",
+        element: <RotaProtegida papel="ESTUDANTE" />,
+        children: [
+          { index: true, element: <Navigate to={telaInicial("ESTUDANTE")} replace /> },
+          comLayout(TELAS_DO_ESTUDANTE),
+        ],
+      },
+      {
+        path: "funcionario",
+        element: <RotaProtegida papel="FUNCIONARIO" />,
+        children: [
+          { index: true, element: <Navigate to={telaInicial("FUNCIONARIO")} replace /> },
+          comLayout(TELAS_DO_FUNCIONARIO),
+        ],
+      },
+      {
+        element: <RotaProtegida />,
+        children: [
+          {
+            element: <LayoutApp />,
+            children: [{ path: TELA_DA_CONTA.caminho, element: <ContaPage /> }],
+          },
+        ],
+      },
+    ],
+  },
+  { path: "*", element: <NaoEncontradaPage /> },
+];

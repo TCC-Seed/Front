@@ -1,5 +1,3 @@
-"use client";
-
 export default function SeedLogo({ size = 40 }: { size?: number }) {
   return (
     <svg
