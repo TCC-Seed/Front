@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { abasDoPapel } from "@/lib/navegacao/telas";
 import { opcoesDoPwa } from "./pwa";
@@ -12,6 +13,22 @@ const enderecosDoApp = new Set([
   ...abasDoPapel("FUNCIONARIO").map((aba) => aba.endereco),
   "/app/conta",
 ]);
+
+const PASTA_PUBLICA = path.join(import.meta.dirname, "..", "public");
+
+function lerPng(src: string) {
+  const bytes = readFileSync(path.join(PASTA_PUBLICA, src));
+  const largura = bytes.readUInt32BE(16);
+  const altura = bytes.readUInt32BE(20);
+  const partes: Buffer[] = [];
+  for (let posicao = 8; posicao < bytes.length;) {
+    const tamanho = bytes.readUInt32BE(posicao);
+    const tipo = bytes.toString("ascii", posicao + 4, posicao + 8);
+    if (tipo === "IDAT") partes.push(bytes.subarray(posicao + 8, posicao + 8 + tamanho));
+    posicao += 12 + tamanho;
+  }
+  return { largura, altura, valoresDistintos: new Set(inflateSync(Buffer.concat(partes))).size };
+}
 
 function casa(padrao: unknown, caminho: string) {
   const url = new URL(caminho, "https://www.seeds.software");
@@ -40,11 +57,23 @@ describe("manifest do app instalável (RF-27)", () => {
     });
   });
 
-  it("tem ícones de 192 e 512 px que existem na pasta pública", () => {
+  it("tem ícones de 192 e 512 px e um recortável para o Android, que existem na pasta pública", () => {
     const icones = manifesto.icons ?? [];
-    expect(icones.map((icone) => icone.sizes).toSorted()).toEqual(["192x192", "512x512"]);
+    expect(icones.map(({ sizes, purpose }) => `${sizes} ${purpose}`).toSorted()).toEqual([
+      "192x192 any",
+      "512x512 any",
+      "512x512 maskable",
+    ]);
     for (const { src } of icones) {
-      expect(existsSync(path.join(import.meta.dirname, "..", "public", src))).toBe(true);
+      expect(existsSync(path.join(PASTA_PUBLICA, src))).toBe(true);
+    }
+  });
+
+  it("cada ícone tem o tamanho que declara e o desenho da planta, não um quadrado liso", () => {
+    for (const { src, sizes } of manifesto.icons ?? []) {
+      const { largura, altura, valoresDistintos } = lerPng(src);
+      expect(`${largura}x${altura}`).toBe(sizes);
+      expect(valoresDistintos).toBeGreaterThan(50);
     }
   });
 });
@@ -80,6 +109,13 @@ describe("index.html", () => {
   it("no iPhone, a barra de status não fica por cima do app", () => {
     expect(html).toContain('name="apple-mobile-web-app-status-bar-style" content="default"');
     expect(html).toContain('rel="apple-touch-icon"');
+  });
+
+  it("no iPhone, o ícone da tela de início é o de 180 px com a planta", () => {
+    expect(html).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />');
+    const { largura, altura, valoresDistintos } = lerPng("/icons/apple-touch-icon.png");
+    expect([largura, altura]).toEqual([180, 180]);
+    expect(valoresDistintos).toBeGreaterThan(50);
   });
 
   it("não sobra arquivo do service worker antigo na pasta pública", () => {

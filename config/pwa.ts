@@ -3,7 +3,7 @@ import type { VitePWAOptions } from "vite-plugin-pwa";
 export const opcoesDoPwa: Partial<VitePWAOptions> = {
   registerType: "prompt",
   injectRegister: false,
-  includeAssets: ["icons/icon.svg"],
+  includeAssets: ["icons/icon.svg", "icons/apple-touch-icon.png"],
   manifest: {
     id: "/app",
     name: "Seed — Saúde Universitária",
@@ -20,6 +20,12 @@ export const opcoesDoPwa: Partial<VitePWAOptions> = {
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      {
+        src: "/icons/icon-maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
     ],
     shortcuts: [
       {
