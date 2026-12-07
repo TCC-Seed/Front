@@ -1,5 +1,5 @@
 import { CloudOff } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router";
 import Carregando from "@/components/estado/Carregando";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
@@ -7,7 +7,7 @@ import CampoDeAnotacao from "@/components/registro/CampoDeAnotacao";
 import SecaoDoRegistro from "@/components/registro/SecaoDoRegistro";
 import { ErroApi } from "@/lib/api/erros";
 import type { Sessao } from "@/lib/api/tipos";
-import { formatarDiaEMes } from "@/lib/datas/brasilia";
+import { formatarDiaEMes, hojeEmBrasilia } from "@/lib/datas/brasilia";
 import { SECOES } from "@/lib/registro/secoes";
 import type { CampoDaSecao, Nota, Notas, Pendente, RegistroDiario } from "@/lib/registro/tipos";
 import { usePendentes } from "@/lib/registro/usePendentes";
@@ -45,7 +45,37 @@ export default function RegistroPage() {
 }
 
 function RegistroDoEstudante({ username }: { username: string }) {
-  const { data, consulta, gravacao, salvar } = useRegistroDoDia(username);
+  const [dia, setDia] = useState(hojeEmBrasilia);
+  const [diaNaoEnviado, setDiaNaoEnviado] = useState<string | null>(null);
+
+  function virarODia(hoje: string, comAviso: boolean) {
+    setDiaNaoEnviado(comAviso ? dia : null);
+    setDia(hoje);
+  }
+
+  return (
+    <FormularioDoDia
+      key={dia}
+      username={username}
+      data={dia}
+      diaNaoEnviado={diaNaoEnviado}
+      aoVirarODia={virarODia}
+    />
+  );
+}
+
+function FormularioDoDia({
+  username,
+  data,
+  diaNaoEnviado,
+  aoVirarODia,
+}: {
+  username: string;
+  data: string;
+  diaNaoEnviado: string | null;
+  aoVirarODia: (hoje: string, comAviso: boolean) => void;
+}) {
+  const { consulta, gravacao, salvar } = useRegistroDoDia(username, data);
   const [notas, setNotas] = useState<Notas>({});
   const [anotacao, setAnotacao] = useState("");
   const [origem, setOrigem] = useState<Origem>("nada");
@@ -77,6 +107,19 @@ function RegistroDoEstudante({ username }: { username: string }) {
     }
   }
 
+  const naoEnviado = tocado && !gravacao.isSuccess;
+
+  useEffect(() => {
+    function conferirODia() {
+      if (document.visibilityState !== "visible") return;
+      const hoje = hojeEmBrasilia();
+      if (hoje !== data) aoVirarODia(hoje, naoEnviado);
+    }
+
+    document.addEventListener("visibilitychange", conferirODia);
+    return () => document.removeEventListener("visibilitychange", conferirODia);
+  }, [data, naoEnviado, aoVirarODia]);
+
   function aoMudar() {
     setTocado(true);
     if (gravacao.isSuccess || gravacao.isError) gravacao.reset();
@@ -95,6 +138,11 @@ function RegistroDoEstudante({ username }: { username: string }) {
   function registrar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (gravacao.isPending) return;
+    const hoje = hojeEmBrasilia();
+    if (hoje !== data) {
+      aoVirarODia(hoje, true);
+      return;
+    }
     if (!temTodasAsNotas(notas)) {
       setMostrarFaltas(true);
       const faltando = primeiraSecaoSemNota(notas);
@@ -126,6 +174,11 @@ function RegistroDoEstudante({ username }: { username: string }) {
       <header className="flex flex-col gap-1">
         <h1 className="font-titulo text-2xl font-bold">Registro diário</h1>
         <p className="text-gray-700">{`Como você está hoje, ${formatarDiaEMes(data)}?`}</p>
+        {diaNaoEnviado && (
+          <p role="alert" className="text-sm font-semibold text-red-700">
+            {`O dia virou. O registro de ${formatarDiaEMes(diaNaoEnviado)} não foi enviado.`}
+          </p>
+        )}
         <output className="font-semibold text-menta-escuro">
           {`${respondidas} de ${SECOES.length} respondidas`}
         </output>
