@@ -1,9 +1,11 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
+import { gravarPendente, lerPendentes } from "@/lib/registro/pendentes";
 import { SECOES } from "@/lib/registro/secoes";
 import type { Nota, NotasCompletas, RegistroDiario } from "@/lib/registro/tipos";
 import { servidor } from "@/test/servidor";
@@ -89,7 +91,16 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  onlineManager.setOnline(true);
 });
+
+function semConexao() {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  onlineManager.setOnline(false);
+}
+
+const GUARDADO = "Sem conexão. Seu registro foi guardado e será enviado quando a internet voltar.";
 
 describe("tela do registro diário", () => {
   it("abre na aba Registro com as seções e sem o em construção (RF-1, RF-2)", async () => {
@@ -288,5 +299,106 @@ describe("tela do registro diário", () => {
     expect(
       within(secao("Lazer e recreação")).getByRole("radio", { name: "Muito bom" }),
     ).toBeChecked();
+  });
+});
+
+describe("registro sem conexão", () => {
+  it("guarda no aparelho quando a rede cai ao registrar (RF-11)", async () => {
+    const { usuario } = abrirRegistro();
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Bom");
+    servidor.use(
+      http.get(CAMINHO, () => HttpResponse.error()),
+      http.post(CAMINHO, () => HttpResponse.error()),
+    );
+
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(await screen.findByText(GUARDADO)).toBeInTheDocument();
+    expect(screen.getByText("Aguardando envio")).toBeInTheDocument();
+    expect(lerPendentes("ana")).toEqual([{ data: HOJE, notas: notasCom(4), anotacao: "" }]);
+  });
+
+  it("se o aparelho não deixa guardar, avisa que não salvou (RF-11, RF-19)", async () => {
+    const { usuario } = abrirRegistro();
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Bom");
+    servidor.use(http.get(CAMINHO, () => HttpResponse.error()));
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("cheio", "QuotaExceededError");
+    });
+
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível salvar o registro agora. Tente de novo.",
+    );
+    expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
+  });
+
+  it("abre sem conexão com o formulário vazio, sem ficar carregando (RF-15)", async () => {
+    semConexao();
+    abrirRegistro();
+    expect(await screen.findByText("0 de 14 respondidas")).toBeInTheDocument();
+    expect(screen.queryByText("Carregando o registro de hoje…")).not.toBeInTheDocument();
+    expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
+  });
+
+  it("abre sem conexão com o pendente de hoje (RF-15)", async () => {
+    gravarPendente("ana", { data: HOJE, notas: notasCom(2), anotacao: "Guardado" });
+    semConexao();
+    abrirRegistro();
+    expect(await screen.findByText("14 de 14 respondidas")).toBeInTheDocument();
+    expect(within(secao("Sono e descanso")).getByRole("radio", { name: "Ruim" })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: "Anotação (opcional)" })).toHaveValue("Guardado");
+    expect(screen.getByText("Aguardando envio")).toBeInTheDocument();
+  });
+
+  it("o pendente de hoje vem antes do registro da API", async () => {
+    gravarPendente("ana", { data: HOJE, notas: notasCom(5), anotacao: "" });
+    abrirRegistro({ existentes: [registro(130, 1)] });
+    await screen.findByText("14 de 14 respondidas");
+    expect(
+      within(secao("Sono e descanso")).getByRole("radio", { name: "Muito bom" }),
+    ).toBeChecked();
+  });
+
+  it("editar sem conexão o dia que já está pendente substitui o pendente (RF-14)", async () => {
+    gravarPendente("ana", { data: HOJE, notas: notasCom(2), anotacao: "" });
+    semConexao();
+    const { usuario } = abrirRegistro();
+    await screen.findByText("14 de 14 respondidas");
+    servidor.use(
+      http.get(CAMINHO, () => HttpResponse.error()),
+      http.post(CAMINHO, () => HttpResponse.error()),
+    );
+
+    await usuario.click(within(secao("Sono e descanso")).getByRole("radio", { name: "Muito bom" }));
+    await usuario.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText(GUARDADO)).toBeInTheDocument();
+    const pendentes = lerPendentes("ana");
+    expect(pendentes).toHaveLength(1);
+    expect(pendentes[0]?.notas.secaoSono).toBe(5);
+  });
+
+  it("avisa do pendente de outro dia e abre o formulário de hoje", async () => {
+    gravarPendente("ana", { data: "2026-12-06", notas: notasCom(2), anotacao: "" });
+    abrirRegistro();
+    expect(await screen.findByText("Registro de 06/12 aguardando envio")).toBeInTheDocument();
+    expect(screen.getByText("0 de 14 respondidas")).toBeInTheDocument();
+    expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
+  });
+
+  it("salvar com conexão apaga o pendente do dia e tira o selo", async () => {
+    gravarPendente("ana", { data: HOJE, notas: notasCom(3), anotacao: "" });
+    const { usuario } = abrirRegistro();
+    await screen.findByText("Aguardando envio");
+
+    await usuario.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText("Registro de hoje salvo")).toBeInTheDocument();
+    expect(lerPendentes("ana")).toEqual([]);
+    expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
   });
 });

@@ -1,3 +1,4 @@
+import { CloudOff } from "lucide-react";
 import { useRef, useState } from "react";
 import Carregando from "@/components/estado/Carregando";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
@@ -6,7 +7,8 @@ import SecaoDoRegistro from "@/components/registro/SecaoDoRegistro";
 import { ErroApi } from "@/lib/api/erros";
 import { formatarDiaEMes } from "@/lib/datas/brasilia";
 import { SECOES } from "@/lib/registro/secoes";
-import type { CampoDaSecao, Nota, Notas, RegistroDiario } from "@/lib/registro/tipos";
+import type { CampoDaSecao, Nota, Notas, Pendente, RegistroDiario } from "@/lib/registro/tipos";
+import { usePendentes } from "@/lib/registro/usePendentes";
 import { useRegistroDoDia } from "@/lib/registro/useRegistroDoDia";
 import {
   MENSAGEM_NOTAS_FALTANDO,
@@ -17,8 +19,14 @@ import {
 import { useSessao } from "@/lib/sessao/useSessao";
 
 const MENSAGEM_ERRO_AO_SALVAR = "Não foi possível salvar o registro agora. Tente de novo.";
+const MENSAGEM_GUARDADO =
+  "Sem conexão. Seu registro foi guardado e será enviado quando a internet voltar.";
 
-function notasDoRegistro(registro: RegistroDiario): Notas {
+type Origem = "nada" | "vazio" | "api" | "pendente";
+
+const PRIORIDADE: Record<Origem, number> = { nada: 0, vazio: 1, api: 2, pendente: 3 };
+
+function notasDoRegistro(registro: RegistroDiario | Pendente["notas"]): Notas {
   return Object.fromEntries(SECOES.map(({ campo }) => [campo, registro[campo]]));
 }
 
@@ -39,19 +47,38 @@ function RegistroDoEstudante({ username }: { username: string }) {
   const { data, consulta, gravacao, salvar } = useRegistroDoDia(username);
   const [notas, setNotas] = useState<Notas>({});
   const [anotacao, setAnotacao] = useState("");
-  const [preenchido, setPreenchido] = useState(false);
+  const [origem, setOrigem] = useState<Origem>("nada");
+  const [tocado, setTocado] = useState(false);
   const [mostrarFaltas, setMostrarFaltas] = useState(false);
   const primeirasOpcoes = useRef<Partial<Record<CampoDaSecao, HTMLInputElement | null>>>({});
+  const pendentes = usePendentes(username);
 
-  if (!preenchido && consulta.isSuccess) {
-    setPreenchido(true);
-    if (consulta.data) {
+  const pendenteDeHoje = pendentes.find((pendente) => pendente.data === data);
+  const pendentesDeOutrosDias = pendentes.filter((pendente) => pendente.data !== data);
+  const semResposta =
+    consulta.fetchStatus === "paused" ||
+    (consulta.isError && !(consulta.error instanceof ErroApi && consulta.error.respondidaPelaApi));
+  const melhorOrigem: Origem = pendenteDeHoje
+    ? "pendente"
+    : consulta.isSuccess
+      ? "api"
+      : semResposta
+        ? "vazio"
+        : "nada";
+
+  if (!tocado && PRIORIDADE[melhorOrigem] > PRIORIDADE[origem]) {
+    setOrigem(melhorOrigem);
+    if (pendenteDeHoje) {
+      setNotas(notasDoRegistro(pendenteDeHoje.notas));
+      setAnotacao(pendenteDeHoje.anotacao);
+    } else if (consulta.data) {
       setNotas(notasDoRegistro(consulta.data));
       setAnotacao(consulta.data.anotacao ?? "");
     }
   }
 
   function aoMudar() {
+    setTocado(true);
     if (gravacao.isSuccess || gravacao.isError) gravacao.reset();
   }
 
@@ -79,8 +106,7 @@ function RegistroDoEstudante({ username }: { username: string }) {
     salvar({ notas, anotacao });
   }
 
-  if (consulta.isPending) return <Carregando mensagem="Carregando o registro de hoje…" />;
-  if (consulta.isError && !preenchido) {
+  if (origem === "nada" && consulta.isError) {
     return (
       <ErroComTentarDeNovo
         mensagem="Não foi possível carregar o registro de hoje."
@@ -88,10 +114,12 @@ function RegistroDoEstudante({ username }: { username: string }) {
       />
     );
   }
+  if (origem === "nada") return <Carregando mensagem="Carregando o registro de hoje…" />;
 
   const respondidas = contarRespondidas(notas);
   const faltam = mostrarFaltas && !temTodasAsNotas(notas);
-  const jaExiste = Boolean(consulta.data);
+  const jaExiste = Boolean(consulta.data ?? pendenteDeHoje);
+  const guardado = gravacao.data?.tipo === "guardado";
 
   return (
     <form noValidate onSubmit={registrar} className="flex flex-col gap-4 py-4">
@@ -101,6 +129,17 @@ function RegistroDoEstudante({ username }: { username: string }) {
         <output className="font-semibold text-menta-escuro">
           {`${respondidas} de ${SECOES.length} respondidas`}
         </output>
+        {pendenteDeHoje && (
+          <output className="flex w-fit items-center gap-2 rounded-full bg-humor-3 px-3 py-1 text-sm font-semibold">
+            <CloudOff aria-hidden className="size-4" />
+            Aguardando envio
+          </output>
+        )}
+        {pendentesDeOutrosDias.map((pendente) => (
+          <p key={pendente.data} className="text-sm text-gray-700">
+            {`Registro de ${formatarDiaEMes(pendente.data)} aguardando envio`}
+          </p>
+        ))}
       </header>
 
       <div className="flex flex-col gap-2">
@@ -132,7 +171,7 @@ function RegistroDoEstudante({ username }: { username: string }) {
       )}
       {gravacao.isSuccess && (
         <output className="rounded-xl bg-menta/25 px-4 py-3 font-semibold">
-          Registro de hoje salvo
+          {guardado ? MENSAGEM_GUARDADO : "Registro de hoje salvo"}
         </output>
       )}
 
