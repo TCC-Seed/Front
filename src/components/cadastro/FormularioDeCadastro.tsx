@@ -1,14 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type Dispatch, type ReactNode, type SubmitEvent } from "react";
-import { useNavigate } from "react-router";
 import CampoDeSelecao from "@/components/formulario/CampoDeSelecao";
 import CampoDeSenha from "@/components/formulario/CampoDeSenha";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
-import { cadastrarEstudante } from "@/lib/api/cadastro";
-import type { CampoDoCadastro, Perfil } from "@/lib/cadastro/dados";
+import type { CampoDoCadastro, DadosDoCadastro, Perfil } from "@/lib/cadastro/dados";
+import { enviarCadastro, type ContaCriada } from "@/lib/cadastro/enviar";
 import type { AcaoDoCadastro, EstadoDoCadastro } from "@/lib/cadastro/estado";
 import { PAISES } from "@/lib/cadastro/paises";
-import { pedidoDoEstudante } from "@/lib/cadastro/pedido";
 import { useIes } from "@/lib/cadastro/useIes";
 import {
   camposDoFormulario,
@@ -16,19 +14,10 @@ import {
   nascimentoMaisRecente,
   validarCampos,
 } from "@/lib/cadastro/validacao";
-import { VERSAO_DO_AVISO } from "@/lib/privacidade/aviso";
 import CaixaDeAceite from "./CaixaDeAceite";
+import EscolhaDaIesDoFuncionario from "./EscolhaDaIesDoFuncionario";
 import JanelaDoAviso from "./JanelaDoAviso";
 import SeletorDeIes from "./SeletorDeIes";
-
-const CAMPOS_COMUNS: readonly CampoDoCadastro[] = [
-  "nome",
-  "email",
-  "usuario",
-  "senha",
-  "confirmacao",
-  "aceite",
-];
 
 const OPCOES_DE_PAIS = PAISES.map((pais) => (
   <option key={pais} value={pais}>
@@ -42,7 +31,11 @@ type PropsDoFormulario = {
   perfil: Perfil;
   estado: EstadoDoCadastro;
   despachar: Dispatch<AcaoDoCadastro>;
+  aoCriarConta: (conta: ContaCriada) => void;
 };
+
+const MENSAGEM_SEM_IES_PARA_FUNCIONARIO =
+  'Nenhuma IES no Seed ainda. Escolha "Cadastrar uma IES nova".';
 
 function Grupo({ legenda, children }: { legenda: string; children: ReactNode }) {
   return (
@@ -53,17 +46,20 @@ function Grupo({ legenda, children }: { legenda: string; children: ReactNode }) 
   );
 }
 
-export default function FormularioDeCadastro({ perfil, estado, despachar }: PropsDoFormulario) {
+export default function FormularioDeCadastro({
+  perfil,
+  estado,
+  despachar,
+  aoCriarConta,
+}: PropsDoFormulario) {
   const [avisoAberto, setAvisoAberto] = useState(false);
-  const navegar = useNavigate();
   const enviando = useRef(false);
   const ehEstudante = perfil === "estudante";
   const listaDeIes = useIes(ehEstudante);
   const semIes = ehEstudante && listaDeIes.data?.length === 0;
-  const cadastroDoEstudante = useMutation({
-    mutationFn: cadastrarEstudante,
-    onSuccess: ({ username }) =>
-      navegar("/entrar", { replace: true, state: { usuario: username, contaCriada: true } }),
+  const envio = useMutation({
+    mutationFn: (dadosDoEnvio: DadosDoCadastro) => enviarCadastro(perfil, dadosDoEnvio),
+    onSuccess: aoCriarConta,
     onSettled: () => {
       enviando.current = false;
     },
@@ -95,7 +91,7 @@ export default function FormularioDeCadastro({ perfil, estado, despachar }: Prop
   function aoEnviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (enviando.current) return;
-    const campos = ehEstudante ? camposDoFormulario(perfil, dados.modoDaIes) : CAMPOS_COMUNS;
+    const campos = camposDoFormulario(perfil, dados.modoDaIes);
     const novosErros = validarCampos(campos, dados, hojeEmBrasilia());
     despachar({ tipo: "mostrarErros", campos, erros: novosErros });
     const primeiro = campos.find((campo) => novosErros[campo]);
@@ -103,9 +99,8 @@ export default function FormularioDeCadastro({ perfil, estado, despachar }: Prop
       elementos.current[primeiro]?.focus();
       return;
     }
-    if (!ehEstudante) return;
     enviando.current = true;
-    cadastroDoEstudante.mutate(pedidoDoEstudante(dados, VERSAO_DO_AVISO));
+    envio.mutate(dados);
   }
 
   return (
@@ -148,6 +143,14 @@ export default function FormularioDeCadastro({ perfil, estado, despachar }: Prop
             </CampoDeSelecao>
           </>
         )}
+        {!ehEstudante && (
+          <CampoDeTexto
+            {...propsDoCampo("formacao")}
+            rotulo="Formação"
+            autoComplete="off"
+            maxLength={200}
+          />
+        )}
       </Grupo>
 
       {ehEstudante && (
@@ -161,6 +164,55 @@ export default function FormularioDeCadastro({ perfil, estado, despachar }: Prop
             }
             aoSair={() => despachar({ tipo: "sair", campo: "ies", hoje: hojeEmBrasilia() })}
           />
+        </Grupo>
+      )}
+
+      {!ehEstudante && (
+        <Grupo legenda="Sua IES">
+          <EscolhaDaIesDoFuncionario
+            modo={dados.modoDaIes}
+            aoMudar={(modoDaIes) =>
+              despachar({ tipo: "alterar", alteracoes: { modoDaIes }, hoje: hojeEmBrasilia() })
+            }
+          />
+          {dados.modoDaIes === "nova" ? (
+            <>
+              <CampoDeTexto
+                {...propsDoCampo("nomeDaIes")}
+                rotulo="Nome da IES"
+                autoComplete="organization"
+                maxLength={200}
+              />
+              <CampoDeTexto
+                {...propsDoCampo("regiaoDaIes")}
+                rotulo="Região administrativa (opcional)"
+                autoComplete="off"
+                maxLength={100}
+              />
+            </>
+          ) : (
+            <>
+              <SeletorDeIes
+                ref={registrar("ies")}
+                valor={dados.ies}
+                mensagemSemIes={MENSAGEM_SEM_IES_PARA_FUNCIONARIO}
+                erro={erros.ies}
+                aoMudar={(ies) =>
+                  despachar({ tipo: "alterar", alteracoes: { ies }, hoje: hojeEmBrasilia() })
+                }
+                aoSair={() => despachar({ tipo: "sair", campo: "ies", hoje: hojeEmBrasilia() })}
+              />
+              <CampoDeSenha
+                {...propsDoCampo("chave")}
+                rotulo="Chave de vínculo"
+                rotuloDoOlho="chave"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={128}
+              />
+            </>
+          )}
         </Grupo>
       )}
 

@@ -11,13 +11,21 @@ export const MENSAGEM_SEM_IES =
 
 type PropsDoSeletor = {
   valor: string;
+  mensagemSemIes?: string;
   erro?: string;
   ref?: (elemento: HTMLElement | null) => void;
   aoMudar: (valor: string) => void;
   aoSair: () => void;
 };
 
-export default function SeletorDeIes({ valor, erro, ref, aoMudar, aoSair }: PropsDoSeletor) {
+export default function SeletorDeIes({
+  valor,
+  mensagemSemIes = MENSAGEM_SEM_IES,
+  erro,
+  ref,
+  aoMudar,
+  aoSair,
+}: PropsDoSeletor) {
   const consulta = useIes();
   const [busca, setBusca] = useState("");
   const idDoErro = useId();
@@ -47,7 +55,7 @@ export default function SeletorDeIes({ valor, erro, ref, aoMudar, aoSair }: Prop
 
   const todas = consulta.data;
   if (todas?.length === 0) {
-    return <p className="rounded-xl bg-menta/25 px-4 py-3">{MENSAGEM_SEM_IES}</p>;
+    return <p className="rounded-xl bg-menta/25 px-4 py-3">{mensagemSemIes}</p>;
   }
 
   const encontradas = new Set(filtrarIes(todas ?? [], busca).map((ies) => ies.id));

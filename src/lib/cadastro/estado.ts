@@ -35,7 +35,8 @@ export const ESTADO_INICIAL: EstadoDoCadastro = {
 export type AcaoDoCadastro =
   | { tipo: "alterar"; alteracoes: Partial<DadosDoCadastro>; hoje: string }
   | { tipo: "sair"; campo: CampoDoCadastro; hoje: string }
-  | { tipo: "mostrarErros"; campos: readonly CampoDoCadastro[]; erros: ErrosDoCadastro };
+  | { tipo: "mostrarErros"; campos: readonly CampoDoCadastro[]; erros: ErrosDoCadastro }
+  | { tipo: "limpar" };
 
 const DEPENDENTES: Partial<Record<CampoDoCadastro, CampoDoCadastro[]>> = {
   senha: ["confirmacao"],
@@ -75,6 +76,8 @@ export function reduzirCadastro(estado: EstadoDoCadastro, acao: AcaoDoCadastro):
         tocados: { ...estado.tocados, [acao.campo]: true },
         erros: comErro(estado.erros, acao.campo, validarCampo(acao.campo, estado.dados, acao.hoje)),
       };
+    case "limpar":
+      return ESTADO_INICIAL;
     case "mostrarErros": {
       const erros = { ...estado.erros };
       const tocados = { ...estado.tocados };

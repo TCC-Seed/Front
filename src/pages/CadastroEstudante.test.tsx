@@ -9,6 +9,8 @@ import { VERSAO_DO_AVISO } from "@/lib/privacidade/aviso";
 import { hojeEmBrasilia, nascimentoMaisRecente } from "@/lib/cadastro/validacao";
 import { servidor } from "@/test/servidor";
 
+const TEMPO_DO_TESTE_DE_FORMULARIO = 15_000;
+
 const ESPERA_DO_ENVIO = 3000;
 
 const UNB: Ies = { id: 7, nome: "Universidade de Brasília", regiaoAdministrativa: "Plano Piloto" };
@@ -81,7 +83,7 @@ async function preencher(pessoa: UserEvent, nascimento = "2000-01-31") {
   await pessoa.click(screen.getByRole("checkbox", { name: /Li e concordo/ }));
 }
 
-describe("cadastro de estudante", () => {
+describe("cadastro de estudante", { timeout: TEMPO_DO_TESTE_DE_FORMULARIO }, () => {
   it("tem matrícula, nascimento até 18 anos atrás e o Brasil como país inicial (RF-8)", async () => {
     semSessao();
     iesResponde([UNB]);

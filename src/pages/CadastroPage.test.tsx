@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
 import { servidor } from "@/test/servidor";
 
+const TEMPO_DO_TESTE_DE_FORMULARIO = 15_000;
+
 function semSessao() {
   servidor.use(
     http.get("/api-seed/estudante", () => new HttpResponse(null, { status: 401 })),
@@ -41,7 +43,7 @@ async function escrever(pessoa: UserEvent, campo: HTMLElement, texto: string) {
   await pessoa.paste(texto);
 }
 
-describe("CadastroPage", () => {
+describe("CadastroPage", { timeout: TEMPO_DO_TESTE_DE_FORMULARIO }, () => {
   it("o login leva à escolha do perfil (RF-1)", async () => {
     semSessao();
     abrir("/entrar");

@@ -66,4 +66,13 @@ describe("reduzirCadastro", () => {
     expect(estado.erros).toEqual({ email: "novo" });
     expect(estado.tocados).toEqual({ nome: true, email: true });
   });
+
+  it("limpar apaga tudo, inclusive a senha", () => {
+    const preenchido = reduzirCadastro(ESTADO_INICIAL, {
+      tipo: "alterar",
+      alteracoes: { senha: "segredo123", nome: "Rui" },
+      hoje: HOJE,
+    });
+    expect(reduzirCadastro(preenchido, { tipo: "limpar" })).toEqual(ESTADO_INICIAL);
+  });
 });
