@@ -3,13 +3,14 @@ import { http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
-import { servidor } from "@/test/servidor";
+import { registroDoDiaVazio, servidor } from "@/test/servidor";
 
 type Papel = "estudante" | "funcionario";
 
 function abrir(endereco: string, papel: Papel, username = "pessoa") {
   servidor.use(
     http.get(`/api-seed/${papel}`, () => HttpResponse.json({ username })),
+    registroDoDiaVazio,
     http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
   );
   const app = criarApp({

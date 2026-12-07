@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
-import { servidor } from "@/test/servidor";
+import { registroDoDiaVazio, servidor } from "@/test/servidor";
 
 const AVISO = "Sem conexão com a internet";
 
@@ -17,6 +17,7 @@ function mudarConexao(conectado: boolean) {
 function abrir(endereco: string) {
   servidor.use(
     http.get("/api-seed/estudante", () => HttpResponse.json({ username: "ana" })),
+    registroDoDiaVazio,
     http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
   );
   const app = criarApp({
