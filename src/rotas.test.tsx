@@ -3,11 +3,12 @@ import { http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
-import { servidor } from "@/test/servidor";
+import { registroDoDiaVazio, servidor } from "@/test/servidor";
 
 function logadoComo(papel: "estudante" | "funcionario") {
   servidor.use(
     http.get(`/api-seed/${papel}`, () => HttpResponse.json({ username: "pessoa" })),
+    registroDoDiaVazio,
     http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
   );
 }
@@ -32,7 +33,6 @@ describe("rotas", () => {
   });
 
   it.each([
-    ["/app/estudante/registro", "Registro diário", "US5/US11"],
     ["/app/estudante/estatistica", "Estatística", "US8"],
     ["/app/estudante/faq", "FAQ", "PLUS01"],
     ["/app/estudante/calendario", "Calendário", "US20"],
@@ -46,6 +46,14 @@ describe("rotas", () => {
     abrir(endereco);
     expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
     expect(screen.getByText(new RegExp(historia))).toBeInTheDocument();
+  });
+
+  it("o endereço do registro abre a tela do registro diário, sem o em construção", async () => {
+    abrir("/app/estudante/registro");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Registro diário" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Em construção/)).not.toBeInTheDocument();
   });
 
   it.each(["/entrar", "/app", "/cadastro", "/privacidade"])("o endereço %s existe", (endereco) => {

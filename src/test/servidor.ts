@@ -6,4 +6,8 @@ const buscaDoTokenDeCsrf = http.get("/api-seed/IES", ({ request }) => {
   return HttpResponse.json({ content: [], last: true });
 });
 
-export const servidor = setupServer(buscaDoTokenDeCsrf);
+export const registroDoDiaVazio = http.get("/api-seed/estudante/formularios-base/respostas", () =>
+  HttpResponse.json({ content: [], totalElements: 0 }),
+);
+
+export const servidor = setupServer(buscaDoTokenDeCsrf, registroDoDiaVazio);

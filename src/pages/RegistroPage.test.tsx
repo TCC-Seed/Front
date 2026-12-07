@@ -1,0 +1,412 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import userEvent from "@testing-library/user-event";
+import { delay, http, HttpResponse } from "msw";
+import { createMemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import AppMontado, { criarApp } from "@/app/criarApp";
+import { gravarPendente, lerPendentes } from "@/lib/registro/pendentes";
+import { SECOES } from "@/lib/registro/secoes";
+import type { Nota, NotasCompletas, RegistroDiario } from "@/lib/registro/tipos";
+import { servidor } from "@/test/servidor";
+
+const CAMINHO = "/api-seed/estudante/formularios-base/respostas";
+const HOJE = "2026-12-07";
+
+function notasCom(nota: Nota): NotasCompletas {
+  return Object.fromEntries(SECOES.map(({ campo }) => [campo, nota])) as NotasCompletas;
+}
+
+function registro(id: number, nota: Nota = 3, anotacao?: string): RegistroDiario {
+  return { ...notasCom(nota), id, dataPreenchimento: HOJE, ...(anotacao ? { anotacao } : {}) };
+}
+
+type Chamada = { metodo: string; caminho: string; corpo: unknown };
+
+function abrirRegistro({
+  existentes = [] as RegistroDiario[],
+  respostaDoGet,
+  respostaDaGravacao,
+}: {
+  existentes?: RegistroDiario[];
+  respostaDoGet?: () => Response | Promise<Response>;
+  respostaDaGravacao?: () => Response | Promise<Response>;
+} = {}) {
+  const chamadas: Chamada[] = [];
+  let pagina = existentes;
+  servidor.use(
+    http.get("/api-seed/estudante", () => HttpResponse.json({ username: "ana" })),
+    http.get(CAMINHO, async ({ request }) => {
+      chamadas.push({ metodo: "GET", caminho: new URL(request.url).pathname, corpo: null });
+      if (respostaDoGet) return respostaDoGet();
+      return HttpResponse.json({ content: pagina, totalElements: pagina.length });
+    }),
+    http.post(CAMINHO, async ({ request }) => {
+      const corpo = (await request.json()) as Record<string, unknown>;
+      chamadas.push({ metodo: "POST", caminho: CAMINHO, corpo });
+      if (respostaDaGravacao) return respostaDaGravacao();
+      const criado = { ...corpo, id: 200 } as RegistroDiario;
+      pagina = [criado];
+      return HttpResponse.json(criado, { status: 201 });
+    }),
+    http.put(`${CAMINHO}/:id`, async ({ request, params }) => {
+      const corpo = (await request.json()) as Record<string, unknown>;
+      chamadas.push({ metodo: "PUT", caminho: new URL(request.url).pathname, corpo });
+      if (respostaDaGravacao) return respostaDaGravacao();
+      const atualizado = {
+        ...corpo,
+        id: Number(params.id),
+        dataPreenchimento: HOJE,
+      } as RegistroDiario;
+      pagina = [atualizado];
+      return HttpResponse.json(atualizado);
+    }),
+    http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
+  );
+  const app = criarApp({
+    criarRoteador: (rotas) =>
+      createMemoryRouter(rotas, { initialEntries: ["/app/estudante/registro"] }),
+    atrasoEntreTentativas: 0,
+  });
+  render(<AppMontado {...app} />);
+  return { app, chamadas, usuario: userEvent.setup() };
+}
+
+function secao(rotulo: string) {
+  return screen.getByRole("group", { name: rotulo });
+}
+
+async function darNotas(
+  usuario: ReturnType<typeof userEvent.setup>,
+  nota: "Muito ruim" | "Ruim" | "Regular" | "Bom" | "Muito bom",
+  exceto: string[] = [],
+) {
+  for (const { rotulo } of SECOES) {
+    if (exceto.includes(rotulo)) continue;
+    await usuario.click(within(secao(rotulo)).getByRole("radio", { name: nota }));
+  }
+}
+
+function gravacoes(chamadas: Chamada[]) {
+  return chamadas.filter(({ metodo }) => metodo !== "GET");
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-07T15:00:00Z") });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  onlineManager.setOnline(true);
+});
+
+function semConexao() {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  onlineManager.setOnline(false);
+}
+
+const GUARDADO = "Sem conexão. Seu registro foi guardado e será enviado quando a internet voltar.";
+
+describe("tela do registro diário", () => {
+  it("abre na aba Registro com as seções e sem o em construção (RF-1, RF-2)", async () => {
+    abrirRegistro();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Registro diário" }),
+    ).toBeInTheDocument();
+    expect(await screen.findAllByRole("group")).toHaveLength(14);
+    expect(screen.queryByText(/Em construção/)).not.toBeInTheDocument();
+  });
+
+  it("o funcionário não fica na tela do estudante (RF-1)", async () => {
+    servidor.use(
+      http.get("/api-seed/funcionario", () => HttpResponse.json({ username: "rui" })),
+      http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
+    );
+    const app = criarApp({
+      criarRoteador: (rotas) =>
+        createMemoryRouter(rotas, { initialEntries: ["/app/estudante/registro"] }),
+      atrasoEntreTentativas: 0,
+    });
+    render(<AppMontado {...app} />);
+    await waitFor(() =>
+      expect(app.roteador.state.location.pathname).toBe("/app/funcionario/painel"),
+    );
+  });
+
+  it("mostra que está carregando o registro de hoje (RF-10)", async () => {
+    abrirRegistro({
+      respostaDoGet: async () => {
+        await delay("infinite");
+        return HttpResponse.json({});
+      },
+    });
+    expect(await screen.findByText("Carregando o registro de hoje…")).toBeInTheDocument();
+  });
+
+  it("se a consulta falhar, oferece tentar de novo (RF-10)", async () => {
+    let falhar = true;
+    const { chamadas, usuario } = abrirRegistro({
+      respostaDoGet: () =>
+        falhar
+          ? HttpResponse.json({ status: 500 }, { status: 500 })
+          : HttpResponse.json({ content: [], totalElements: 0 }),
+    });
+    expect(
+      await screen.findByText("Não foi possível carregar o registro de hoje."),
+    ).toBeInTheDocument();
+    const antes = chamadas.length;
+    falhar = false;
+    await usuario.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findAllByRole("group")).toHaveLength(14);
+    expect(chamadas.length).toBeGreaterThan(antes);
+  });
+
+  it("conta as seções respondidas (RF-4)", async () => {
+    const { usuario } = abrirRegistro();
+    expect(await screen.findByText("0 de 14 respondidas")).toBeInTheDocument();
+    await usuario.click(within(secao("Hidratação")).getByRole("radio", { name: "Bom" }));
+    expect(screen.getByText("1 de 14 respondidas")).toBeInTheDocument();
+  });
+
+  it("faltando uma seção, não envia e leva até ela (RF-6)", async () => {
+    const { chamadas, usuario } = abrirRegistro();
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Bom", ["Bem-estar acadêmico"]);
+
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(gravacoes(chamadas)).toEqual([]);
+    expect(screen.getByRole("alert")).toHaveTextContent("Dê uma nota para todas as seções.");
+    expect(
+      within(secao("Bem-estar acadêmico")).getByRole("radio", { name: "Muito ruim" }),
+    ).toHaveFocus();
+    expect(secao("Bem-estar acadêmico")).toHaveAttribute("aria-invalid", "true");
+    expect(secao("Hidratação")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("sem nenhuma nota, marca todas e leva à primeira (RF-6)", async () => {
+    const { usuario } = abrirRegistro();
+    await screen.findByText("0 de 14 respondidas");
+
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(
+      within(secao("Autoconhecimento")).getByRole("radio", { name: "Muito ruim" }),
+    ).toHaveFocus();
+    for (const { rotulo } of SECOES) {
+      expect(secao(rotulo)).toHaveAttribute("aria-invalid", "true");
+    }
+    await usuario.click(within(secao("Autoconhecimento")).getByRole("radio", { name: "Bom" }));
+    expect(secao("Autoconhecimento")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("registra o dia com a data de hoje em Brasília (RF-7)", async () => {
+    const { chamadas, usuario } = abrirRegistro();
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Bom");
+    await usuario.type(screen.getByRole("textbox", { name: "Anotação (opcional)" }), "Dia bom");
+
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(await screen.findByText("Registro de hoje salvo")).toBeInTheDocument();
+    expect(gravacoes(chamadas)).toEqual([
+      {
+        metodo: "POST",
+        caminho: CAMINHO,
+        corpo: { ...notasCom(4), anotacao: "Dia bom", dataPreenchimento: HOJE },
+      },
+    ]);
+    expect(screen.getByRole("button", { name: "Salvar alterações" })).toBeInTheDocument();
+  });
+
+  it("abre o registro que já existe e salva as alterações nele (RF-8)", async () => {
+    const { chamadas, usuario } = abrirRegistro({ existentes: [registro(130, 2, "Cansada")] });
+    expect(await screen.findByText("14 de 14 respondidas")).toBeInTheDocument();
+    expect(within(secao("Sono e descanso")).getByRole("radio", { name: "Ruim" })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: "Anotação (opcional)" })).toHaveValue("Cansada");
+
+    await usuario.click(within(secao("Sono e descanso")).getByRole("radio", { name: "Muito bom" }));
+    await usuario.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText("Registro de hoje salvo")).toBeInTheDocument();
+    const gravadas = gravacoes(chamadas);
+    expect(gravadas.map(({ metodo, caminho }) => `${metodo} ${caminho}`)).toEqual([
+      `PUT ${CAMINHO}/130`,
+    ]);
+    expect(gravadas[0]?.corpo).toMatchObject({ secaoSono: 5, secaoAcess: 2, anotacao: "Cansada" });
+  });
+
+  it("enquanto salva, o botão espera e um segundo toque não envia de novo (RF-9)", async () => {
+    let liberar: (() => void) | undefined;
+    const { chamadas, usuario } = abrirRegistro({
+      respostaDaGravacao: async () => {
+        await new Promise<void>((resolver) => {
+          liberar = resolver;
+        });
+        return HttpResponse.json({ ...registro(200), dataPreenchimento: HOJE }, { status: 201 });
+      },
+    });
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Regular");
+
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+    const botao = await screen.findByRole("button", { name: "Salvando…" });
+    expect(botao).toBeDisabled();
+    await usuario.click(botao);
+
+    expect(gravacoes(chamadas)).toHaveLength(1);
+    await act(async () => liberar?.());
+    expect(await screen.findByText("Registro de hoje salvo")).toBeInTheDocument();
+  });
+
+  it("erro do servidor ao salvar mantém tudo na tela (RF-19)", async () => {
+    const { usuario } = abrirRegistro({
+      respostaDaGravacao: () => HttpResponse.json({ status: 500 }, { status: 500 }),
+    });
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Bom");
+    await usuario.type(screen.getByRole("textbox", { name: "Anotação (opcional)" }), "Texto");
+
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível salvar o registro agora. Tente de novo.",
+    );
+    expect(screen.getByText("14 de 14 respondidas")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Anotação (opcional)" })).toHaveValue("Texto");
+  });
+
+  it("erro de campo aparece traduzido (RF-19)", async () => {
+    const { usuario } = abrirRegistro({
+      respostaDaGravacao: () =>
+        HttpResponse.json(
+          { status: 400, errors: { anotacao: "size must be between 0 and 5000" } },
+          { status: 400 },
+        ),
+    });
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Bom");
+
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Tamanho inválido.");
+  });
+
+  it("uma consulta que chega depois não apaga o que o estudante tocou (RF-8)", async () => {
+    const { app, usuario } = abrirRegistro({ existentes: [registro(130, 3)] });
+    await screen.findByText("14 de 14 respondidas");
+    await usuario.click(
+      within(secao("Lazer e recreação")).getByRole("radio", { name: "Muito bom" }),
+    );
+
+    await act(() => app.clienteDeConsultas.invalidateQueries({ queryKey: ["registro-diario"] }));
+
+    expect(
+      within(secao("Lazer e recreação")).getByRole("radio", { name: "Muito bom" }),
+    ).toBeChecked();
+  });
+});
+
+describe("registro sem conexão", () => {
+  it("guarda no aparelho quando a rede cai ao registrar (RF-11)", async () => {
+    const { usuario } = abrirRegistro();
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Bom");
+    servidor.use(
+      http.get(CAMINHO, () => HttpResponse.error()),
+      http.post(CAMINHO, () => HttpResponse.error()),
+    );
+
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(await screen.findByText(GUARDADO)).toBeInTheDocument();
+    expect(screen.getByText("Aguardando envio")).toBeInTheDocument();
+    expect(lerPendentes("ana")).toEqual([{ data: HOJE, notas: notasCom(4), anotacao: "" }]);
+  });
+
+  it("se o aparelho não deixa guardar, avisa que não salvou (RF-11, RF-19)", async () => {
+    const { usuario } = abrirRegistro();
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Bom");
+    servidor.use(http.get(CAMINHO, () => HttpResponse.error()));
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("cheio", "QuotaExceededError");
+    });
+
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível salvar o registro agora. Tente de novo.",
+    );
+    expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
+  });
+
+  it("abre sem conexão com o formulário vazio, sem ficar carregando (RF-15)", async () => {
+    semConexao();
+    abrirRegistro();
+    expect(await screen.findByText("0 de 14 respondidas")).toBeInTheDocument();
+    expect(screen.queryByText("Carregando o registro de hoje…")).not.toBeInTheDocument();
+    expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
+  });
+
+  it("abre sem conexão com o pendente de hoje (RF-15)", async () => {
+    gravarPendente("ana", { data: HOJE, notas: notasCom(2), anotacao: "Guardado" });
+    semConexao();
+    abrirRegistro();
+    expect(await screen.findByText("14 de 14 respondidas")).toBeInTheDocument();
+    expect(within(secao("Sono e descanso")).getByRole("radio", { name: "Ruim" })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: "Anotação (opcional)" })).toHaveValue("Guardado");
+    expect(screen.getByText("Aguardando envio")).toBeInTheDocument();
+  });
+
+  it("o pendente de hoje vem antes do registro da API", async () => {
+    gravarPendente("ana", { data: HOJE, notas: notasCom(5), anotacao: "" });
+    abrirRegistro({
+      existentes: [registro(130, 1)],
+      respostaDaGravacao: () => HttpResponse.json({ status: 500 }, { status: 500 }),
+    });
+    await screen.findByText("14 de 14 respondidas");
+    expect(
+      within(secao("Sono e descanso")).getByRole("radio", { name: "Muito bom" }),
+    ).toBeChecked();
+  });
+
+  it("editar sem conexão o dia que já está pendente substitui o pendente (RF-14)", async () => {
+    gravarPendente("ana", { data: HOJE, notas: notasCom(2), anotacao: "" });
+    semConexao();
+    const { usuario } = abrirRegistro({
+      respostaDoGet: () => HttpResponse.error(),
+      respostaDaGravacao: () => HttpResponse.error(),
+    });
+    await screen.findByText("14 de 14 respondidas");
+
+    await usuario.click(within(secao("Sono e descanso")).getByRole("radio", { name: "Muito bom" }));
+    await usuario.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText(GUARDADO)).toBeInTheDocument();
+    const pendentes = lerPendentes("ana");
+    expect(pendentes).toHaveLength(1);
+    expect(pendentes[0]?.notas.secaoSono).toBe(5);
+  });
+
+  it("com pendente de outro dia, abre o formulário de hoje sem dizer que ele será enviado", async () => {
+    gravarPendente("ana", { data: "2026-12-06", notas: notasCom(2), anotacao: "" });
+    abrirRegistro();
+    expect(await screen.findByText("0 de 14 respondidas")).toBeInTheDocument();
+    expect(screen.queryByText(/aguardando envio/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
+  });
+
+  it("salvar com conexão apaga o pendente do dia e tira o selo", async () => {
+    gravarPendente("ana", { data: HOJE, notas: notasCom(3), anotacao: "" });
+    const { usuario } = abrirRegistro();
+    await screen.findByText("Aguardando envio");
+
+    await usuario.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText("Registro de hoje salvo")).toBeInTheDocument();
+    expect(lerPendentes("ana")).toEqual([]);
+    expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
+  });
+});

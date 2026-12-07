@@ -71,4 +71,15 @@ describe("contraste do tema (WCAG AA, texto normal ≥ 4,5:1)", () => {
   it.each(["1", "2", "3", "4", "5"])("a escala de humor %s existe", (nivel) => {
     expect(token(`humor-${nivel}`)).toMatch(/^#[0-9a-f]{6}$/i);
   });
+
+  it.each(["1", "2", "3", "4", "5"])(
+    "a carinha em tinta sobre o humor %s se vê (objeto gráfico, ≥ 3:1)",
+    (nivel) => {
+      expect(razaoDeContraste(token("tinta"), token(`humor-${nivel}`))).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it("o anel da carinha escolhida, em tinta, se vê sobre o branco (≥ 3:1)", () => {
+    expect(razaoDeContraste(token("tinta"), BRANCO)).toBeGreaterThanOrEqual(3);
+  });
 });

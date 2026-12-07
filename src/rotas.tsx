@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { Navigate, type RouteObject } from "react-router";
 import LayoutApp from "@/components/app/LayoutApp";
 import EmConstrucao from "@/components/estado/EmConstrucao";
@@ -16,9 +17,17 @@ import EntrarPage from "@/pages/EntrarPage";
 import LandingPage from "@/pages/LandingPage";
 import NaoEncontradaPage from "@/pages/NaoEncontradaPage";
 import PrivacidadePage from "@/pages/PrivacidadePage";
+import RegistroPage from "@/pages/RegistroPage";
+
+const TELAS_PRONTAS: Readonly<Record<string, ReactElement>> = {
+  registro: <RegistroPage />,
+};
 
 function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {
-  return { path: caminho, element: <EmConstrucao titulo={titulo} historia={historia} /> };
+  return {
+    path: caminho,
+    element: TELAS_PRONTAS[caminho] ?? <EmConstrucao titulo={titulo} historia={historia} />,
+  };
 }
 
 function comLayout(telas: readonly Tela[]): RouteObject {

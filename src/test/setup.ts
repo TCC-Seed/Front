@@ -18,6 +18,8 @@ class ObservadorDeVisibilidadeDeTeste {
 globalThis.IntersectionObserver ??=
   ObservadorDeVisibilidadeDeTeste as unknown as typeof IntersectionObserver;
 
+Element.prototype.scrollIntoView ??= function rolarAteOElemento() {};
+
 HTMLDialogElement.prototype.showModal ??= function abrirComoModal(this: HTMLDialogElement) {
   this.setAttribute("open", "");
 };

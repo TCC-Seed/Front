@@ -1,3 +1,4 @@
+export { hojeEmBrasilia } from "@/lib/datas/brasilia";
 import type { CampoDoCadastro, DadosDoCadastro, ErrosDoCadastro, ModoDaIes, Perfil } from "./dados";
 
 const IDADE_MINIMA = 18;
@@ -92,18 +93,6 @@ export function validarCampos(
 
 export function validarTudo(perfil: Perfil, dados: DadosDoCadastro, hoje: string): ErrosDoCadastro {
   return validarCampos(camposDoFormulario(perfil, dados.modoDaIes), dados, hoje);
-}
-
-export function hojeEmBrasilia(agora: Date = new Date()): string {
-  const partes = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(agora);
-  const parte = (tipo: Intl.DateTimeFormatPartTypes) =>
-    partes.find((item) => item.type === tipo)?.value ?? "";
-  return `${parte("year")}-${parte("month")}-${parte("day")}`;
 }
 
 export function nascimentoMaisRecente(hoje: string): string {
