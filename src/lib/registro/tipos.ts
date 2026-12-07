@@ -35,3 +35,9 @@ export type PaginaDeRegistros = {
   content: RegistroDiario[];
   totalElements: number;
 };
+
+export type Pendente = {
+  data: string;
+  notas: NotasCompletas;
+  anotacao: string;
+};
