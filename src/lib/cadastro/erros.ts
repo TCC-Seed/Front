@@ -36,8 +36,9 @@ export function falhaDoEnvio(erro: unknown, { perfil, modoDaIes }: ContextoDoEnv
     case 404:
       return { erros: { ies: MENSAGEM_IES_INDISPONIVEL }, limpar: ["ies"], iesIndisponivel: true };
     case 403:
-      if (perfil === "funcionario" && modoDaIes === "existente") {
-        return falha({ chave: MENSAGEM_CHAVE_INCORRETA }, ["chave"]);
+      if (perfil === "funcionario" && modoDaIes === "existente" && erro.respondidaPelaApi) {
+        const erros = temCampos ? errosDaApiNosCampos(erro.campos) : {};
+        return falha({ chave: MENSAGEM_CHAVE_INCORRETA, ...erros }, ["chave"]);
       }
       return falha({ geral: MENSAGEM_ERRO_INESPERADO });
     default:

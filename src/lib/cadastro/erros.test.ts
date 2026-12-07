@@ -71,6 +71,24 @@ describe("falhaDoEnvio", () => {
     });
   });
 
+  it("403 que não veio da regra da API (CORS, proxy) não culpa a chave nem a apaga (M1)", () => {
+    const erro = new ErroApi(403, {}, false);
+    expect(falhaDoEnvio(erro, FUNCIONARIO_EM_IES_EXISTENTE)).toEqual({
+      erros: { geral: MENSAGEM_ERRO_INESPERADO },
+      limpar: [],
+      iesIndisponivel: false,
+    });
+  });
+
+  it("403 que diz o campo leva a mensagem ao campo e limpa a chave (M1)", () => {
+    const erro = new ErroApi(403, { chaveIes: "Chave de vínculo incorreta para esta IES." });
+    expect(falhaDoEnvio(erro, FUNCIONARIO_EM_IES_EXISTENTE)).toEqual({
+      erros: { chave: "Chave de vínculo incorreta para esta IES." },
+      limpar: ["chave"],
+      iesIndisponivel: false,
+    });
+  });
+
   it.each([
     ["estudante", ESTUDANTE],
     ["funcionário com IES nova", FUNCIONARIO_COM_IES_NOVA],

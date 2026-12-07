@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
 import type { Ies } from "@/lib/api/tipos";
 import type { Perfil } from "@/lib/cadastro/dados";
+import { MENSAGEM_ERRO_INESPERADO } from "@/lib/cadastro/erros";
 import { servidor } from "@/test/servidor";
 
 const TEMPO_DO_TESTE_DE_FORMULARIO = 15_000;
@@ -237,6 +238,25 @@ describe("erros e estados do cadastro", { timeout: TEMPO_DO_TESTE_DE_FORMULARIO 
     expect(chave).toHaveFocus();
     expect(screen.getByRole("textbox", { name: "Nome" })).toHaveValue("Rui Lima");
     expect(screen.getByRole("combobox", { name: "IES" })).toHaveValue(String(UNB.id));
+  });
+
+  it("403 que não é da API (recusa de CORS) mostra o erro geral e mantém a chave (M1)", async () => {
+    semSessao();
+    cadastroResponde(
+      "funcionario",
+      () => new HttpResponse("Invalid CORS request", { status: 403 }),
+    );
+    const pessoa = userEvent.setup();
+    abrir("funcionario");
+    await preencherFuncionario(pessoa, "existente");
+    await criarConta(pessoa);
+
+    expect(
+      await screen.findByText(MENSAGEM_ERRO_INESPERADO, {}, { timeout: ESPERA_DO_ENVIO }),
+    ).toBeInTheDocument();
+    const chave = screen.getByLabelText("Chave de vínculo");
+    expect(chave).not.toHaveValue("");
+    expect(chave).not.toHaveAccessibleDescription("Chave de vínculo incorreta para esta IES.");
   });
 
   it("enquanto envia, mostra Criando conta… e dois cliques mandam um POST só (RF-19)", async () => {

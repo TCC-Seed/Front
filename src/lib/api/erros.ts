@@ -17,11 +17,17 @@ export class ErroApi extends Error {
   override readonly name = "ErroApi";
   readonly status: number;
   readonly campos: Readonly<Record<string, string>>;
+  readonly respondidaPelaApi: boolean;
 
-  constructor(status: number, campos: Readonly<Record<string, string>> = {}) {
+  constructor(
+    status: number,
+    campos: Readonly<Record<string, string>> = {},
+    respondidaPelaApi = true,
+  ) {
     super(`HTTP ${status}`);
     this.status = status;
     this.campos = campos;
+    this.respondidaPelaApi = respondidaPelaApi;
   }
 }
 
@@ -54,11 +60,9 @@ export function traduzirCampos(erros: unknown): Record<string, string> {
 
 export async function erroDaResposta(resposta: Response): Promise<ErroApi> {
   const corpo = await lerJsonOuNada(resposta);
-  const campos =
-    typeof corpo === "object" && corpo !== null && "errors" in corpo
-      ? traduzirCampos(corpo.errors)
-      : {};
-  return new ErroApi(resposta.status, campos);
+  const corpoDaApi = typeof corpo === "object" && corpo !== null;
+  const campos = corpoDaApi && "errors" in corpo ? traduzirCampos(corpo.errors) : {};
+  return new ErroApi(resposta.status, campos, corpoDaApi);
 }
 
 async function lerJsonOuNada(resposta: Response): Promise<unknown> {

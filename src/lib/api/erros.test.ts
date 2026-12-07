@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ErroApi, ErroDeRede, traduzirCampos, traduzirMensagem } from "./erros";
+import { ErroApi, ErroDeRede, traduzirCampos, traduzirMensagem, erroDaResposta } from "./erros";
 
 describe("traduzirMensagem", () => {
   it.each([
@@ -61,6 +61,31 @@ describe("traduzirCampos", () => {
   });
 });
 
+describe("erroDaResposta", () => {
+  it("corpo JSON da API: respondida pela API, com os campos traduzidos", async () => {
+    const resposta = Response.json(
+      { status: 400, errors: { nome: "must not be blank" } },
+      { status: 400 },
+    );
+    const erro = await erroDaResposta(resposta);
+    expect(erro.status).toBe(400);
+    expect(erro.campos).toEqual({ nome: "Preencha este campo." });
+    expect(erro.respondidaPelaApi).toBe(true);
+  });
+
+  it("corpo que não é JSON (ex.: recusa de CORS): não foi a regra da API", async () => {
+    const erro = await erroDaResposta(new Response("Invalid CORS request", { status: 403 }));
+    expect(erro.status).toBe(403);
+    expect(erro.campos).toEqual({});
+    expect(erro.respondidaPelaApi).toBe(false);
+  });
+
+  it("sem corpo: não foi a regra da API", async () => {
+    const erro = await erroDaResposta(new Response(null, { status: 403 }));
+    expect(erro.respondidaPelaApi).toBe(false);
+  });
+});
+
 describe("classes de erro", () => {
   it("ErroApi guarda status e campos", () => {
     const erro = new ErroApi(409, { email: "Valor inválido." });
@@ -71,8 +96,10 @@ describe("classes de erro", () => {
     expect(erro.message).toBe("HTTP 409");
   });
 
-  it("ErroApi sem campos tem objeto vazio", () => {
-    expect(new ErroApi(401).campos).toEqual({});
+  it("ErroApi sem campos tem objeto vazio e, por padrão, veio da API", () => {
+    const erro = new ErroApi(401);
+    expect(erro.campos).toEqual({});
+    expect(erro.respondidaPelaApi).toBe(true);
   });
 
   it("ErroDeRede guarda a causa", () => {
