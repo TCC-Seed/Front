@@ -1,4 +1,5 @@
 import { Outlet, useOutletContext } from "react-router";
+import SincronizadorDoRegistro from "@/components/registro/SincronizadorDoRegistro";
 import type { Sessao } from "@/lib/api/tipos";
 import { COR_DO_TEMA } from "@/lib/tema/cores";
 import { useCorDoTema } from "@/lib/tema/useCorDoTema";
@@ -11,6 +12,7 @@ export default function LayoutApp() {
   return (
     <div className="flex min-h-dvh flex-col bg-white font-texto text-tinta">
       <Cabecalho username={username} />
+      {tipo === "ESTUDANTE" && <SincronizadorDoRegistro username={username} />}
       <main className="mx-auto w-full max-w-(--breakpoint-sm) flex-1 px-4 pb-6">
         <Outlet />
       </main>
