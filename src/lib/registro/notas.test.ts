@@ -4,11 +4,11 @@ import { NOTAS } from "./notas";
 describe("NOTAS", () => {
   it("vai da pior à melhor, com os nomes lidos pelo leitor de tela", () => {
     expect(NOTAS.map(({ valor, nome }) => [valor, nome])).toEqual([
-      [1, "Muito mal"],
-      [2, "Mal"],
-      [3, "Mais ou menos"],
-      [4, "Bem"],
-      [5, "Muito bem"],
+      [1, "Muito ruim"],
+      [2, "Ruim"],
+      [3, "Regular"],
+      [4, "Bom"],
+      [5, "Muito bom"],
     ]);
   });
 

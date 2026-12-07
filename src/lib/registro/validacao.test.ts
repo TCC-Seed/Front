@@ -32,7 +32,7 @@ describe("primeiraSecaoSemNota", () => {
   });
 
   it("sem nenhuma nota, aponta a primeira", () => {
-    expect(primeiraSecaoSemNota({})).toBe("secaoMental");
+    expect(primeiraSecaoSemNota({})).toBe("secaoAutoconhecimento");
   });
 
   it("com as 14, não aponta nenhuma", () => {

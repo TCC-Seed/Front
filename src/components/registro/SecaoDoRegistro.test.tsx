@@ -32,11 +32,11 @@ describe("SecaoDoRegistro", () => {
   it("mostra as notas da pior para a melhor, com o nome de cada uma", () => {
     desenhar();
     expect(screen.getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"))).toEqual([
-      "Muito mal",
-      "Mal",
-      "Mais ou menos",
-      "Bem",
-      "Muito bem",
+      "Muito ruim",
+      "Ruim",
+      "Regular",
+      "Bom",
+      "Muito bom",
     ]);
   });
 
@@ -49,13 +49,13 @@ describe("SecaoDoRegistro", () => {
 
   it("escolher uma carinha dá a nota", async () => {
     const { aoEscolher } = desenhar();
-    await userEvent.click(screen.getByRole("radio", { name: "Bem" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Bom" }));
     expect(aoEscolher).toHaveBeenCalledWith(4);
   });
 
   it("dá para trocar a nota", async () => {
     const { aoEscolher, rerender, ref } = desenhar({ nota: 4 });
-    await userEvent.click(screen.getByRole("radio", { name: "Mal" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Ruim" }));
     expect(aoEscolher).toHaveBeenCalledWith(2);
 
     rerender(
@@ -64,12 +64,12 @@ describe("SecaoDoRegistro", () => {
     const marcadas = screen
       .getAllByRole("radio")
       .filter((radio) => (radio as HTMLInputElement).checked);
-    expect(marcadas.map((radio) => radio.getAttribute("aria-label"))).toEqual(["Mal"]);
+    expect(marcadas.map((radio) => radio.getAttribute("aria-label"))).toEqual(["Ruim"]);
   });
 
   it("a seta para a direita passa para a nota seguinte", async () => {
     const { aoEscolher } = desenhar({ nota: 4 });
-    screen.getByRole("radio", { name: "Bem" }).focus();
+    screen.getByRole("radio", { name: "Bom" }).focus();
     await userEvent.keyboard("{ArrowRight}");
     expect(aoEscolher).toHaveBeenLastCalledWith(5);
   });
@@ -106,6 +106,6 @@ describe("SecaoDoRegistro", () => {
 
   it("a referência aponta para a primeira opção, para receber o foco", () => {
     const { ref } = desenhar();
-    expect(ref.current).toBe(screen.getByRole("radio", { name: "Muito mal" }));
+    expect(ref.current).toBe(screen.getByRole("radio", { name: "Muito ruim" }));
   });
 });
