@@ -55,7 +55,6 @@ function RegistroDoEstudante({ username }: { username: string }) {
   const pendentes = usePendentes(username);
 
   const pendenteDeHoje = pendentes.find((pendente) => pendente.data === data);
-  const pendentesDeOutrosDias = pendentes.filter((pendente) => pendente.data !== data);
   const semResposta =
     consulta.fetchStatus === "paused" ||
     (consulta.isError && !(consulta.error instanceof ErroApi && consulta.error.respondidaPelaApi));
@@ -136,11 +135,6 @@ function RegistroDoEstudante({ username }: { username: string }) {
             Aguardando envio
           </output>
         )}
-        {pendentesDeOutrosDias.map((pendente) => (
-          <p key={pendente.data} className="text-sm text-gray-700">
-            {`Registro de ${formatarDiaEMes(pendente.data)} aguardando envio`}
-          </p>
-        ))}
       </header>
 
       <div className="flex flex-col gap-2">

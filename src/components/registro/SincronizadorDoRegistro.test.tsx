@@ -71,6 +71,35 @@ function mudarConexao(conectado: boolean) {
   });
 }
 
+function mudarVisibilidade(estado: DocumentVisibilityState) {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(estado);
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+async function esperarUmPouco() {
+  await act(async () => {
+    await new Promise((resolver) => setTimeout(resolver, 50));
+  });
+}
+
+async function esperarAte(condicao: () => boolean) {
+  for (let tentativa = 0; tentativa < 40 && !condicao(); tentativa += 1) {
+    await esperarUmPouco();
+  }
+  expect(condicao()).toBe(true);
+}
+
+function apiQueVoltaDepois() {
+  const estado = { semRede: true };
+  const registradas = apiDoRegistro({
+    respostaDoGet: () =>
+      estado.semRede ? HttpResponse.error() : HttpResponse.json({ content: [], totalElements: 0 }),
+  });
+  return { estado, chamadas: registradas };
+}
+
 function gravacoes(chamadas: Chamada[]) {
   return chamadas.filter(({ metodo }) => metodo !== "GET");
 }
@@ -243,5 +272,103 @@ describe("envio do registro guardado", () => {
 
     await screen.findByRole("navigation", { name: "Navegação do app" });
     expect(chamadas).toEqual([]);
+  });
+});
+
+describe("novas tentativas sem o aviso de conexão (Wi-Fi sem internet, app em segundo plano)", () => {
+  it("envia quando o app volta para a tela", async () => {
+    gravarPendente("ana", { data: HOJE, notas, anotacao: "" });
+    const { estado, chamadas } = apiQueVoltaDepois();
+    abrirApp();
+    await waitFor(() => expect(chamadas.length).toBeGreaterThan(0));
+    expect(lerPendentes("ana")).toHaveLength(1);
+
+    estado.semRede = false;
+    mudarVisibilidade("visible");
+
+    expect(await screen.findByText("Registro enviado")).toBeInTheDocument();
+    expect(gravacoes(chamadas)).toHaveLength(1);
+    expect(lerPendentes("ana")).toEqual([]);
+  });
+
+  it("não tenta quando o app vai para o segundo plano", async () => {
+    gravarPendente("ana", { data: HOJE, notas, anotacao: "" });
+    const { estado, chamadas } = apiQueVoltaDepois();
+    abrirApp();
+    await waitFor(() => expect(chamadas.length).toBeGreaterThan(0));
+    const antes = chamadas.length;
+
+    estado.semRede = false;
+    mudarVisibilidade("hidden");
+    await esperarUmPouco();
+
+    expect(chamadas).toHaveLength(antes);
+    expect(lerPendentes("ana")).toHaveLength(1);
+  });
+
+  it("envia o registro guardado com o app aberto", async () => {
+    const chamadas = apiDoRegistro();
+    abrirApp();
+    await screen.findByRole("navigation", { name: "Navegação do app" });
+    expect(chamadas).toEqual([]);
+
+    act(() => {
+      gravarPendente("ana", { data: HOJE, notas, anotacao: "" });
+    });
+
+    expect(await screen.findByText("Registro enviado")).toBeInTheDocument();
+    expect(gravacoes(chamadas)).toHaveLength(1);
+    expect(lerPendentes("ana")).toEqual([]);
+  });
+
+  it("tenta de novo a cada minuto com o app na tela", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date", "setInterval", "clearInterval"],
+      now: new Date("2026-12-07T15:00:00Z"),
+    });
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    gravarPendente("ana", { data: HOJE, notas, anotacao: "" });
+    const { estado, chamadas } = apiQueVoltaDepois();
+    abrirApp();
+    await esperarAte(() => chamadas.length > 0);
+    await esperarUmPouco();
+    expect(lerPendentes("ana")).toHaveLength(1);
+
+    estado.semRede = false;
+    act(() => {
+      vi.advanceTimersByTime(59_000);
+    });
+    await esperarUmPouco();
+    expect(gravacoes(chamadas)).toEqual([]);
+
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+
+    await esperarAte(() => screen.queryByText("Registro enviado") !== null);
+    expect(gravacoes(chamadas)).toHaveLength(1);
+  });
+
+  it("não reenvia o que a API recusou pelo prazo antes do Entendi", async () => {
+    gravarPendente("ana", { data: HOJE, notas, anotacao: "" });
+    const chamadas = apiDoRegistro({
+      respostaDoPost: () =>
+        HttpResponse.json(
+          {
+            status: 400,
+            errors: { dataPreenchimento: "A data do registro precisa ser hoje ou ontem." },
+          },
+          { status: 400 },
+        ),
+    });
+    abrirApp();
+    await screen.findByRole("alert");
+    expect(gravacoes(chamadas)).toHaveLength(1);
+
+    mudarVisibilidade("visible");
+    await esperarUmPouco();
+
+    expect(gravacoes(chamadas)).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("O registro de 07/12");
   });
 });

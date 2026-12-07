@@ -53,7 +53,13 @@ function abrirRegistro({
       const corpo = (await request.json()) as Record<string, unknown>;
       chamadas.push({ metodo: "PUT", caminho: new URL(request.url).pathname, corpo });
       if (respostaDaGravacao) return respostaDaGravacao();
-      return HttpResponse.json({ ...corpo, id: Number(params.id), dataPreenchimento: HOJE });
+      const atualizado = {
+        ...corpo,
+        id: Number(params.id),
+        dataPreenchimento: HOJE,
+      } as RegistroDiario;
+      pagina = [atualizado];
+      return HttpResponse.json(atualizado);
     }),
     http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
   );
@@ -356,7 +362,10 @@ describe("registro sem conexão", () => {
 
   it("o pendente de hoje vem antes do registro da API", async () => {
     gravarPendente("ana", { data: HOJE, notas: notasCom(5), anotacao: "" });
-    abrirRegistro({ existentes: [registro(130, 1)] });
+    abrirRegistro({
+      existentes: [registro(130, 1)],
+      respostaDaGravacao: () => HttpResponse.json({ status: 500 }, { status: 500 }),
+    });
     await screen.findByText("14 de 14 respondidas");
     expect(
       within(secao("Sono e descanso")).getByRole("radio", { name: "Muito bom" }),
@@ -366,12 +375,11 @@ describe("registro sem conexão", () => {
   it("editar sem conexão o dia que já está pendente substitui o pendente (RF-14)", async () => {
     gravarPendente("ana", { data: HOJE, notas: notasCom(2), anotacao: "" });
     semConexao();
-    const { usuario } = abrirRegistro();
+    const { usuario } = abrirRegistro({
+      respostaDoGet: () => HttpResponse.error(),
+      respostaDaGravacao: () => HttpResponse.error(),
+    });
     await screen.findByText("14 de 14 respondidas");
-    servidor.use(
-      http.get(CAMINHO, () => HttpResponse.error()),
-      http.post(CAMINHO, () => HttpResponse.error()),
-    );
 
     await usuario.click(within(secao("Sono e descanso")).getByRole("radio", { name: "Muito bom" }));
     await usuario.click(screen.getByRole("button", { name: "Salvar alterações" }));
@@ -382,11 +390,11 @@ describe("registro sem conexão", () => {
     expect(pendentes[0]?.notas.secaoSono).toBe(5);
   });
 
-  it("avisa do pendente de outro dia e abre o formulário de hoje", async () => {
+  it("com pendente de outro dia, abre o formulário de hoje sem dizer que ele será enviado", async () => {
     gravarPendente("ana", { data: "2026-12-06", notas: notasCom(2), anotacao: "" });
     abrirRegistro();
-    expect(await screen.findByText("Registro de 06/12 aguardando envio")).toBeInTheDocument();
-    expect(screen.getByText("0 de 14 respondidas")).toBeInTheDocument();
+    expect(await screen.findByText("0 de 14 respondidas")).toBeInTheDocument();
+    expect(screen.queryByText(/aguardando envio/i)).not.toBeInTheDocument();
     expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
   });
 
