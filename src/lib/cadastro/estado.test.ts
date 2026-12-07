@@ -67,6 +67,44 @@ describe("reduzirCadastro", () => {
     expect(estado.tocados).toEqual({ nome: true, email: true });
   });
 
+  it("mostrar erros apaga o erro geral do envio anterior", () => {
+    const estado = reduzirCadastro(
+      { ...ESTADO_INICIAL, erros: { geral: "Sem conexão." } },
+      { tipo: "mostrarErros", campos: ["nome"], erros: {} },
+    );
+    expect(estado.erros).toEqual({});
+  });
+
+  it("a falha do envio mostra os erros da API, limpa só o pedido e mantém o resto", () => {
+    const preenchido = reduzirCadastro(ESTADO_INICIAL, {
+      tipo: "alterar",
+      alteracoes: { nome: "Rui", chave: "chave-errada", senha: "senha1234" },
+      hoje: HOJE,
+    });
+    const estado = reduzirCadastro(preenchido, {
+      tipo: "falhouOEnvio",
+      erros: { chave: "Chave de vínculo incorreta para esta IES." },
+      limpar: ["chave"],
+    });
+    expect(estado.dados).toEqual({ ...preenchido.dados, chave: "" });
+    expect(estado.erros).toEqual({ chave: "Chave de vínculo incorreta para esta IES." });
+    expect(estado.tocados.chave).toBe(true);
+  });
+
+  it("depois da falha, corrigir o campo apaga o erro da API", () => {
+    const falhou = reduzirCadastro(ESTADO_INICIAL, {
+      tipo: "falhouOEnvio",
+      erros: { usuario: "Este usuário já está em uso." },
+      limpar: [],
+    });
+    const estado = reduzirCadastro(falhou, {
+      tipo: "alterar",
+      alteracoes: { usuario: "ana.souza2" },
+      hoje: HOJE,
+    });
+    expect(estado.erros.usuario).toBeUndefined();
+  });
+
   it("limpar apaga tudo, inclusive a senha", () => {
     const preenchido = reduzirCadastro(ESTADO_INICIAL, {
       tipo: "alterar",

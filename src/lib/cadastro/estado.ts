@@ -36,6 +36,7 @@ export type AcaoDoCadastro =
   | { tipo: "alterar"; alteracoes: Partial<DadosDoCadastro>; hoje: string }
   | { tipo: "sair"; campo: CampoDoCadastro; hoje: string }
   | { tipo: "mostrarErros"; campos: readonly CampoDoCadastro[]; erros: ErrosDoCadastro }
+  | { tipo: "falhouOEnvio"; erros: ErrosDoCadastro; limpar: readonly CampoDoCadastro[] }
   | { tipo: "limpar" };
 
 const DEPENDENTES: Partial<Record<CampoDoCadastro, CampoDoCadastro[]>> = {
@@ -80,12 +81,25 @@ export function reduzirCadastro(estado: EstadoDoCadastro, acao: AcaoDoCadastro):
       return ESTADO_INICIAL;
     case "mostrarErros": {
       const erros = { ...estado.erros };
+      delete erros.geral;
       const tocados = { ...estado.tocados };
       for (const campo of acao.campos) {
         delete erros[campo];
         tocados[campo] = true;
       }
       return { ...estado, erros: { ...erros, ...acao.erros }, tocados };
+    }
+    case "falhouOEnvio": {
+      const limpos = Object.fromEntries(acao.limpar.map((campo) => [campo, DADOS_INICIAIS[campo]]));
+      const tocados = { ...estado.tocados };
+      for (const campo of Object.keys(acao.erros)) {
+        if (campo !== "geral") tocados[campo as CampoDoCadastro] = true;
+      }
+      return {
+        dados: { ...estado.dados, ...limpos },
+        erros: { ...estado.erros, ...acao.erros },
+        tocados,
+      };
     }
   }
 }

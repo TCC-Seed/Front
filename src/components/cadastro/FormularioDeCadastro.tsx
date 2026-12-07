@@ -1,13 +1,15 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type Dispatch, type ReactNode, type SubmitEvent } from "react";
 import CampoDeSelecao from "@/components/formulario/CampoDeSelecao";
 import CampoDeSenha from "@/components/formulario/CampoDeSenha";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
 import type { CampoDoCadastro, DadosDoCadastro, Perfil } from "@/lib/cadastro/dados";
 import { enviarCadastro, type ContaCriada } from "@/lib/cadastro/enviar";
+import { MENSAGEM_SEM_CONEXAO, falhaDoEnvio } from "@/lib/cadastro/erros";
 import type { AcaoDoCadastro, EstadoDoCadastro } from "@/lib/cadastro/estado";
 import { PAISES } from "@/lib/cadastro/paises";
 import { useIes } from "@/lib/cadastro/useIes";
+import { useConectado } from "@/lib/rede/useConectado";
 import {
   camposDoFormulario,
   hojeEmBrasilia,
@@ -57,9 +59,19 @@ export default function FormularioDeCadastro({
   const ehEstudante = perfil === "estudante";
   const listaDeIes = useIes(ehEstudante);
   const semIes = ehEstudante && listaDeIes.data?.length === 0;
+  const conectado = useConectado();
+  const clienteDeConsultas = useQueryClient();
   const envio = useMutation({
     mutationFn: (dadosDoEnvio: DadosDoCadastro) => enviarCadastro(perfil, dadosDoEnvio),
     onSuccess: aoCriarConta,
+    onError: (erro, dadosDoEnvio) => {
+      const falha = falhaDoEnvio(erro, { perfil, modoDaIes: dadosDoEnvio.modoDaIes });
+      despachar({ tipo: "falhouOEnvio", erros: falha.erros, limpar: falha.limpar });
+      if (falha.iesIndisponivel) void clienteDeConsultas.invalidateQueries({ queryKey: ["ies"] });
+      const campos = camposDoFormulario(perfil, dadosDoEnvio.modoDaIes);
+      const primeiro = campos.find((campo) => falha.erros[campo]);
+      if (primeiro) elementos.current[primeiro]?.focus();
+    },
     onSettled: () => {
       enviando.current = false;
     },
@@ -99,12 +111,21 @@ export default function FormularioDeCadastro({
       elementos.current[primeiro]?.focus();
       return;
     }
+    if (!conectado) {
+      despachar({ tipo: "falhouOEnvio", erros: { geral: MENSAGEM_SEM_CONEXAO }, limpar: [] });
+      return;
+    }
     enviando.current = true;
     envio.mutate(dados);
   }
 
   return (
-    <form noValidate onSubmit={aoEnviar} className="mt-8 flex flex-col gap-8">
+    <form
+      noValidate
+      onSubmit={aoEnviar}
+      aria-busy={envio.isPending}
+      className="mt-8 flex flex-col gap-8"
+    >
       <Grupo legenda="Seus dados">
         <CampoDeTexto {...propsDoCampo("nome")} rotulo="Nome" autoComplete="name" maxLength={200} />
         <CampoDeTexto
@@ -244,12 +265,18 @@ export default function FormularioDeCadastro({
         aoAbrirOAviso={() => setAvisoAberto(true)}
       />
 
+      {erros.geral && (
+        <p role="alert" className="text-center font-semibold text-red-700">
+          {erros.geral}
+        </p>
+      )}
+
       <button
         type="submit"
-        disabled={semIes}
+        disabled={semIes || envio.isPending}
         className="mx-auto min-h-12 w-full max-w-60 rounded-full bg-menta font-titulo text-xl font-bold shadow-md transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta disabled:opacity-70"
       >
-        Criar conta
+        {envio.isPending ? "Criando conta…" : "Criar conta"}
       </button>
 
       <JanelaDoAviso aberta={avisoAberto} aoFechar={() => setAvisoAberto(false)} />

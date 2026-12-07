@@ -11,6 +11,9 @@ export type OpcoesDaChamada = {
 
 const COOKIE_CSRF = "XSRF-TOKEN";
 const CABECALHO_CSRF = "X-XSRF-TOKEN";
+const CAMINHO_QUE_ENTREGA_O_TOKEN = "/IES?tamanho=1";
+
+let buscaDoTokenEmAndamento: Promise<void> | null = null;
 
 export async function api<T>(
   caminho: string,
@@ -23,28 +26,49 @@ export async function api<T>(
   const cabecalhos = new Headers({ Accept: "application/json" });
   if (corpo !== undefined) cabecalhos.set("Content-Type", "application/json");
   if (metodo !== "GET") {
-    const tokenCsrf = lerCookie(COOKIE_CSRF);
+    const tokenCsrf = await garantirTokenCsrf();
     if (tokenCsrf) cabecalhos.set(CABECALHO_CSRF, tokenCsrf);
   }
 
-  let resposta: Response;
-  try {
-    resposta = await fetch(PREFIXO_API + caminho, {
-      method: metodo,
-      headers: cabecalhos,
-      body: corpo === undefined ? undefined : JSON.stringify(corpo),
-      credentials: "include",
-      signal: sinal,
-    });
-  } catch (erro) {
-    if (erro instanceof TypeError) throw new ErroDeRede(erro);
-    throw erro;
-  }
+  const resposta = await chamar(PREFIXO_API + caminho, {
+    method: metodo,
+    headers: cabecalhos,
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    credentials: "include",
+    signal: sinal,
+  });
 
   if (!resposta.ok) throw await erroDaResposta(resposta);
 
   const texto = await resposta.text();
   return (texto ? JSON.parse(texto) : undefined) as T;
+}
+
+async function chamar(endereco: string, pedido: RequestInit): Promise<Response> {
+  try {
+    return await fetch(endereco, pedido);
+  } catch (erro) {
+    if (erro instanceof TypeError) throw new ErroDeRede(erro);
+    throw erro;
+  }
+}
+
+async function garantirTokenCsrf(): Promise<string | undefined> {
+  const atual = lerCookie(COOKIE_CSRF);
+  if (atual) return atual;
+  buscaDoTokenEmAndamento ??= buscarTokenCsrf().finally(() => {
+    buscaDoTokenEmAndamento = null;
+  });
+  await buscaDoTokenEmAndamento;
+  return lerCookie(COOKIE_CSRF) || undefined;
+}
+
+async function buscarTokenCsrf(): Promise<void> {
+  const resposta = await chamar(PREFIXO_API + CAMINHO_QUE_ENTREGA_O_TOKEN, {
+    headers: { Accept: "application/json" },
+    credentials: "include",
+  });
+  await resposta.body?.cancel();
 }
 
 function lerCookie(nome: string): string | undefined {
