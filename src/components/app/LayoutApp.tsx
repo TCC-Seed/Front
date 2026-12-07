@@ -14,7 +14,7 @@ export default function LayoutApp() {
       <Cabecalho username={username} />
       {tipo === "ESTUDANTE" && <SincronizadorDoRegistro username={username} />}
       <main className="mx-auto w-full max-w-(--breakpoint-sm) flex-1 px-4 pb-6">
-        <Outlet />
+        <Outlet context={{ tipo, username } satisfies Sessao} />
       </main>
       <BarraInferior papel={tipo} />
     </div>

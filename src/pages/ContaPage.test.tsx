@@ -3,8 +3,11 @@ import { onlineManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse, type HttpResponseResolver } from "msw";
 import { createMemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
+import { chaveDosPendentes, gravarPendente, lerPendentes } from "@/lib/registro/pendentes";
+import { SECOES } from "@/lib/registro/secoes";
+import type { NotasCompletas } from "@/lib/registro/tipos";
 import { CHAVE_DA_PISTA } from "@/lib/sessao/pista";
 import { servidor } from "@/test/servidor";
 
@@ -22,9 +25,17 @@ function logoutResponde(resolver: HttpResponseResolver) {
   );
 }
 
-function abrirConta(papel: Papel = "estudante") {
+const CAMINHO_DO_REGISTRO = "/api-seed/estudante/formularios-base/respostas";
+
+function abrirConta(papel: Papel = "estudante", { registroSemRede = false } = {}) {
   servidor.use(
     http.get(`/api-seed/${papel}`, () => HttpResponse.json({ username: "maria.silva" })),
+    ...(registroSemRede
+      ? [
+          http.get(CAMINHO_DO_REGISTRO, () => HttpResponse.error()),
+          http.post(CAMINHO_DO_REGISTRO, () => HttpResponse.error()),
+        ]
+      : []),
     http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
   );
   const app = criarApp({
@@ -224,5 +235,74 @@ describe("quando não dá para sair", () => {
     expect(
       within(screen.getByRole("dialog", { name: "Sair da conta?" })).queryByRole("alert"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("sair com registro aguardando envio (RF-18)", () => {
+  const notas = Object.fromEntries(SECOES.map(({ campo }) => [campo, 3])) as NotasCompletas;
+  const AVISO_DO_PENDENTE =
+    "Você tem um registro aguardando envio. Se sair agora, ele será apagado deste aparelho.";
+  const TEXTO_DE_SEMPRE = "Para voltar ao Seed, você vai entrar de novo.";
+
+  function guardarPendente(username: string) {
+    gravarPendente(username, { data: "2026-12-07", notas, anotacao: "" });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-07T15:00:00Z") });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("avisa que o registro guardado será apagado", async () => {
+    guardarPendente("maria.silva");
+    abrirConta("estudante", { registroSemRede: true });
+    const { dialogo } = await pedirParaSair();
+    expect(within(dialogo).getByText(AVISO_DO_PENDENTE)).toBeInTheDocument();
+    expect(within(dialogo).queryByText(TEXTO_DE_SEMPRE)).not.toBeInTheDocument();
+  });
+
+  it("sem registro guardado, mostra o texto de sempre", async () => {
+    abrirConta();
+    const { dialogo } = await pedirParaSair();
+    expect(within(dialogo).getByText(TEXTO_DE_SEMPRE)).toBeInTheDocument();
+  });
+
+  it("confirmando a saída, o registro guardado sai do aparelho", async () => {
+    guardarPendente("maria.silva");
+    logoutResponde(() => new HttpResponse(null, { status: 204 }));
+    const app = abrirConta("estudante", { registroSemRede: true });
+    const { usuario, dialogo } = await pedirParaSair();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Sair" }));
+
+    await waitFor(() => expect(app.roteador.state.location.pathname).toBe("/"));
+    await waitFor(() => expect(localStorage.getItem(chaveDosPendentes("maria.silva"))).toBeNull());
+  });
+
+  it("se a saída falhar, o registro guardado fica", async () => {
+    guardarPendente("maria.silva");
+    logoutResponde(() => HttpResponse.error());
+    abrirConta("estudante", { registroSemRede: true });
+    const { usuario, dialogo } = await pedirParaSair();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Sair" }));
+
+    expect(await within(dialogo).findByRole("alert")).toHaveTextContent(
+      "Conecte-se à internet para sair com segurança.",
+    );
+    expect(lerPendentes("maria.silva")).toHaveLength(1);
+  });
+
+  it("o registro guardado de outra conta não muda o texto nem é apagado", async () => {
+    guardarPendente("bia");
+    logoutResponde(() => new HttpResponse(null, { status: 204 }));
+    const app = abrirConta();
+    const { usuario, dialogo } = await pedirParaSair();
+    expect(within(dialogo).getByText(TEXTO_DE_SEMPRE)).toBeInTheDocument();
+
+    await usuario.click(within(dialogo).getByRole("button", { name: "Sair" }));
+    await waitFor(() => expect(app.roteador.state.location.pathname).toBe("/"));
+    expect(lerPendentes("bia")).toHaveLength(1);
   });
 });

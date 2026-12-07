@@ -1,12 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { useId, useRef, type SyntheticEvent } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useOutletContext } from "react-router";
 import EmConstrucao from "@/components/estado/EmConstrucao";
 import { ErroDeRede } from "@/lib/api/erros";
 import { sair } from "@/lib/api/sessao";
+import type { Sessao } from "@/lib/api/tipos";
 import { TELA_DA_CONTA } from "@/lib/navegacao/telas";
+import { apagarPendentes } from "@/lib/registro/pendentes";
+import { usePendentes } from "@/lib/registro/usePendentes";
 import { apagarPista } from "@/lib/sessao/pista";
+
+const TEXTO_DA_SAIDA = "Para voltar ao Seed, você vai entrar de novo.";
+const TEXTO_DA_SAIDA_COM_PENDENTE =
+  "Você tem um registro aguardando envio. Se sair agora, ele será apagado deste aparelho.";
 
 function mensagemDoErro(erro: unknown) {
   if (erro instanceof ErroDeRede) return "Conecte-se à internet para sair com segurança.";
@@ -19,6 +26,8 @@ export default function ContaPage() {
   const dialogo = useRef<HTMLDialogElement>(null);
   const saindo = useRef(false);
   const idDoTitulo = useId();
+  const { username } = useOutletContext<Sessao>();
+  const temPendente = usePendentes(username).length > 0;
 
   const saida = useMutation({
     mutationFn: sair,
@@ -26,6 +35,7 @@ export default function ContaPage() {
       await navegar("/");
       clienteDeConsultas.clear();
       apagarPista();
+      apagarPendentes(username);
     },
     onSettled: () => {
       saindo.current = false;
@@ -65,7 +75,9 @@ export default function ContaPage() {
         <h2 id={idDoTitulo} className="text-center font-titulo text-2xl font-bold">
           Sair da conta?
         </h2>
-        <p className="mt-2 text-center">Para voltar ao Seed, você vai entrar de novo.</p>
+        <p className="mt-2 text-center">
+          {temPendente ? TEXTO_DA_SAIDA_COM_PENDENTE : TEXTO_DA_SAIDA}
+        </p>
 
         {saida.isError && (
           <p role="alert" className="mt-4 text-center font-semibold text-red-700">

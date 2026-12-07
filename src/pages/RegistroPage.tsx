@@ -1,10 +1,12 @@
 import { CloudOff } from "lucide-react";
 import { useRef, useState } from "react";
+import { useOutletContext } from "react-router";
 import Carregando from "@/components/estado/Carregando";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import CampoDeAnotacao from "@/components/registro/CampoDeAnotacao";
 import SecaoDoRegistro from "@/components/registro/SecaoDoRegistro";
 import { ErroApi } from "@/lib/api/erros";
+import type { Sessao } from "@/lib/api/tipos";
 import { formatarDiaEMes } from "@/lib/datas/brasilia";
 import { SECOES } from "@/lib/registro/secoes";
 import type { CampoDaSecao, Nota, Notas, Pendente, RegistroDiario } from "@/lib/registro/tipos";
@@ -16,7 +18,6 @@ import {
   primeiraSecaoSemNota,
   temTodasAsNotas,
 } from "@/lib/registro/validacao";
-import { useSessao } from "@/lib/sessao/useSessao";
 
 const MENSAGEM_ERRO_AO_SALVAR = "Não foi possível salvar o registro agora. Tente de novo.";
 const MENSAGEM_GUARDADO =
@@ -39,8 +40,8 @@ function mensagemDoErro(erro: unknown): string {
 }
 
 export default function RegistroPage() {
-  const { data: sessao } = useSessao();
-  return <RegistroDoEstudante username={sessao?.username ?? ""} />;
+  const { username } = useOutletContext<Sessao>();
+  return <RegistroDoEstudante username={username} />;
 }
 
 function RegistroDoEstudante({ username }: { username: string }) {
