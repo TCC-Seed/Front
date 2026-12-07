@@ -49,6 +49,7 @@ describe("cliente HTTP", () => {
   it.each(["GET", "POST", "PUT", "PATCH", "DELETE"] as const)(
     "manda o cookie da sessão num %s",
     async (metodo) => {
+      document.cookie = "XSRF-TOKEN=abc; path=/";
       servidor.use(http.all("/api-seed/estudante", () => new HttpResponse(null, { status: 204 })));
       const espiao = vi.spyOn(globalThis, "fetch");
       try {
@@ -123,7 +124,7 @@ describe("cliente HTTP", () => {
     expect(capturadas[0].cabecalhos.has("X-XSRF-TOKEN")).toBe(false);
   });
 
-  it("sem o cookie, faz o POST sem o cabeçalho e sem erro", async () => {
+  it("se nem a busca do token traz o cookie, faz o POST sem o cabeçalho e sem erro", async () => {
     const capturadas = capturar("post", "/api-seed/auth/login", () => HttpResponse.json({ id: 1 }));
     await expect(
       api("/auth/login", { metodo: "POST", corpo: { username: "a", senha: "b" } }),
@@ -226,6 +227,105 @@ describe("cliente HTTP", () => {
     const erro = await chamada;
     expect(erro).not.toBeInstanceOf(ErroDeRede);
     expect(erro).toMatchObject({ name: "AbortError" });
+  });
+});
+
+function servidorEntregaOToken(valor = "do-servidor") {
+  let buscas = 0;
+  servidor.use(
+    http.get("/api-seed/IES", ({ request }) => {
+      if (new URL(request.url).searchParams.get("tamanho") !== "1") return;
+      buscas++;
+      document.cookie = `XSRF-TOKEN=${valor}; path=/`;
+      return HttpResponse.json({ content: [], last: true });
+    }),
+  );
+  return { buscas: () => buscas };
+}
+
+describe("token de CSRF antes da primeira escrita", () => {
+  it("sem o cookie, busca o token num GET /IES e manda o token no POST", async () => {
+    const token = servidorEntregaOToken();
+    const capturadas = capturar("post", "/api-seed/auth/login", () => HttpResponse.json({}));
+    await api("/auth/login", { metodo: "POST", corpo: { username: "a", senha: "b" } });
+    expect(token.buscas()).toBe(1);
+    expect(capturadas[0].cabecalhos.get("X-XSRF-TOKEN")).toBe("do-servidor");
+  });
+
+  it.each(["PUT", "PATCH", "DELETE"] as const)("vale também num %s", async (metodo) => {
+    const token = servidorEntregaOToken();
+    const capturadas = capturar(
+      metodo.toLowerCase() as "put" | "patch" | "delete",
+      "/api-seed/estudante",
+      () => new HttpResponse(null, { status: 204 }),
+    );
+    await api("/estudante", { metodo });
+    expect(token.buscas()).toBe(1);
+    expect(capturadas[0].cabecalhos.get("X-XSRF-TOKEN")).toBe("do-servidor");
+  });
+
+  it("com o cookie, não busca de novo", async () => {
+    document.cookie = "XSRF-TOKEN=ja-tinha; path=/";
+    const token = servidorEntregaOToken();
+    const capturadas = capturar("post", "/api-seed/auth/login", () => HttpResponse.json({}));
+    await api("/auth/login", { metodo: "POST", corpo: {} });
+    expect(token.buscas()).toBe(0);
+    expect(capturadas[0].cabecalhos.get("X-XSRF-TOKEN")).toBe("ja-tinha");
+  });
+
+  it("num GET, não busca o token", async () => {
+    const token = servidorEntregaOToken();
+    capturar("get", "/api-seed/estudante", () => HttpResponse.json({}));
+    await api("/estudante");
+    expect(token.buscas()).toBe(0);
+  });
+
+  it("duas escritas ao mesmo tempo fazem uma busca só", async () => {
+    const token = servidorEntregaOToken();
+    const capturadas = capturar("post", "/api-seed/auth/login", () => HttpResponse.json({}));
+    await Promise.all([
+      api("/auth/login", { metodo: "POST", corpo: {} }),
+      api("/auth/login", { metodo: "POST", corpo: {} }),
+    ]);
+    expect(token.buscas()).toBe(1);
+    expect(capturadas.map((c) => c.cabecalhos.get("X-XSRF-TOKEN"))).toEqual([
+      "do-servidor",
+      "do-servidor",
+    ]);
+  });
+
+  it("se a busca do token dá erro no servidor, o POST sai assim mesmo", async () => {
+    servidor.use(http.get("/api-seed/IES", () => new HttpResponse(null, { status: 500 })));
+    const capturadas = capturar("post", "/api-seed/auth/login", () => HttpResponse.json({ id: 1 }));
+    await expect(api("/auth/login", { metodo: "POST", corpo: {} })).resolves.toEqual({ id: 1 });
+    expect(capturadas).toHaveLength(1);
+  });
+
+  it("se a rede cai na busca do token, o POST não sai e vira ErroDeRede", async () => {
+    servidor.use(http.get("/api-seed/IES", () => HttpResponse.error()));
+    const capturadas = capturar("post", "/api-seed/auth/login", () => HttpResponse.json({}));
+    const erro = await api("/auth/login", { metodo: "POST", corpo: {} }).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(ErroDeRede);
+    expect(capturadas).toHaveLength(0);
+  });
+
+  it("depois de uma busca que falhou, a próxima escrita tenta de novo", async () => {
+    let falhar = true;
+    let buscas = 0;
+    servidor.use(
+      http.get("/api-seed/IES", () => {
+        buscas++;
+        if (falhar) return new HttpResponse(null, { status: 500 });
+        document.cookie = "XSRF-TOKEN=segunda; path=/";
+        return HttpResponse.json({ content: [], last: true });
+      }),
+    );
+    const capturadas = capturar("post", "/api-seed/auth/login", () => HttpResponse.json({}));
+    await api("/auth/login", { metodo: "POST", corpo: {} });
+    falhar = false;
+    await api("/auth/login", { metodo: "POST", corpo: {} });
+    expect(buscas).toBe(2);
+    expect(capturadas[1].cabecalhos.get("X-XSRF-TOKEN")).toBe("segunda");
   });
 });
 

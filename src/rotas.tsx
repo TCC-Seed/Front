@@ -1,6 +1,5 @@
 import { Navigate, type RouteObject } from "react-router";
 import LayoutApp from "@/components/app/LayoutApp";
-import TelaAvulsa from "@/components/app/TelaAvulsa";
 import EmConstrucao from "@/components/estado/EmConstrucao";
 import EntradaDoApp from "@/components/sessao/EntradaDoApp";
 import RotaProtegida from "@/components/sessao/RotaProtegida";
@@ -11,10 +10,12 @@ import {
   type Tela,
 } from "@/lib/navegacao/telas";
 import { telaInicial } from "@/lib/sessao/destino";
+import CadastroPage from "@/pages/CadastroPage";
 import ContaPage from "@/pages/ContaPage";
 import EntrarPage from "@/pages/EntrarPage";
 import LandingPage from "@/pages/LandingPage";
 import NaoEncontradaPage from "@/pages/NaoEncontradaPage";
+import PrivacidadePage from "@/pages/PrivacidadePage";
 
 function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {
   return { path: caminho, element: <EmConstrucao titulo={titulo} historia={historia} /> };
@@ -27,14 +28,8 @@ function comLayout(telas: readonly Tela[]): RouteObject {
 export const rotas: RouteObject[] = [
   { path: "/", element: <LandingPage /> },
   { path: "/entrar", element: <EntrarPage /> },
-  {
-    path: "/cadastro",
-    element: (
-      <TelaAvulsa>
-        <EmConstrucao titulo="Cadastro" historia="US1/US2" />
-      </TelaAvulsa>
-    ),
-  },
+  { path: "/privacidade", element: <PrivacidadePage /> },
+  { path: "/cadastro", element: <CadastroPage /> },
   {
     path: "/app",
     children: [
