@@ -24,3 +24,14 @@ export type RegistroDiarioPedido = NotasCompletas & {
   anotacao?: string;
   dataPreenchimento?: string;
 };
+
+export type RegistroDiario = NotasCompletas & {
+  id: number;
+  dataPreenchimento: string;
+  anotacao?: string;
+};
+
+export type PaginaDeRegistros = {
+  content: RegistroDiario[];
+  totalElements: number;
+};
