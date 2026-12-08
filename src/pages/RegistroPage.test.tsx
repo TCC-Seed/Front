@@ -248,6 +248,23 @@ describe("tela do registro diário", { timeout: TEMPO_DE_UMA_TELA_INTEIRA }, () 
     expect(gravacoes(chamadas)[0]?.corpo).toMatchObject({ secaoBemEstar: 4, secaoAmoroso: null });
   });
 
+  it("tocar de novo na carinha marcada desmarca a seção (RF-3)", async () => {
+    const { usuario } = abrirRegistro();
+    await screen.findByText("0 de 15 respondidas");
+    const bom = within(secao("Bem-estar geral")).getByRole("radio", { name: "Bom" });
+
+    await usuario.click(bom);
+    expect(bom).toBeChecked();
+    expect(screen.getByText("1 de 15 respondidas")).toBeInTheDocument();
+
+    await usuario.click(bom);
+    expect(bom).not.toBeChecked();
+    expect(screen.getByText("0 de 15 respondidas")).toBeInTheDocument();
+    for (const carinha of within(secao("Bem-estar geral")).getAllByTestId("carinha")) {
+      expect(carinha).not.toHaveClass("opacity-50");
+    }
+  });
+
   it("o registro com seções sem nota reabre com elas puladas (RF-8)", async () => {
     const existente = {
       ...semNotaAlemDe({ secaoBemEstar: 5, secaoSono: 2 }),
