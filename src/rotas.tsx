@@ -14,9 +14,11 @@ import { telaInicial } from "@/lib/sessao/destino";
 import CadastroPage from "@/pages/CadastroPage";
 import ContaPage from "@/pages/ContaPage";
 import EntrarPage from "@/pages/EntrarPage";
+import EsqueciASenhaPage from "@/pages/EsqueciASenhaPage";
 import LandingPage from "@/pages/LandingPage";
 import NaoEncontradaPage from "@/pages/NaoEncontradaPage";
 import PrivacidadePage from "@/pages/PrivacidadePage";
+import RedefinirSenhaPage from "@/pages/RedefinirSenhaPage";
 import RegistroPage from "@/pages/RegistroPage";
 
 const TELAS_PRONTAS: Readonly<Record<string, ReactElement>> = {
@@ -39,6 +41,8 @@ export const rotas: RouteObject[] = [
   { path: "/entrar", element: <EntrarPage /> },
   { path: "/privacidade", element: <PrivacidadePage /> },
   { path: "/cadastro", element: <CadastroPage /> },
+  { path: "/esqueci-a-senha", element: <EsqueciASenhaPage /> },
+  { path: "/redefinir-senha", element: <RedefinirSenhaPage /> },
   {
     path: "/app",
     children: [

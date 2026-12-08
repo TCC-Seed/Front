@@ -1,8 +1,8 @@
 export { hojeEmBrasilia } from "@/lib/datas/brasilia";
+import { erroDoEmail } from "@/lib/senha/validacao";
 import type { CampoDoCadastro, DadosDoCadastro, ErrosDoCadastro, ModoDaIes, Perfil } from "./dados";
 
 const IDADE_MINIMA = 18;
-const FORMATO_DE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const FORMATO_DE_DATA = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 type Regra = (dados: DadosDoCadastro, hoje: string) => string | undefined;
@@ -22,11 +22,7 @@ function texto(
 
 const REGRAS: Record<CampoDoCadastro, Regra> = {
   nome: texto("nome", "Informe o nome.", 200),
-  email: ({ email }) => {
-    const valor = email.trim();
-    if (valor.length > 254 || !FORMATO_DE_EMAIL.test(valor)) return "Informe um e-mail válido.";
-    return undefined;
-  },
+  email: ({ email }) => erroDoEmail(email),
   usuario: ({ usuario }) => {
     const valor = usuario.trim();
     if (valor === "") return "Informe o usuário.";

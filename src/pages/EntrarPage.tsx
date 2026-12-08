@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router";
+import CascoDoAcesso from "@/components/acesso/CascoDoAcesso";
 import Abertura from "@/components/estado/Abertura";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
@@ -29,6 +29,10 @@ function credenciaisRecusadas(erro: unknown) {
 }
 
 type ChegadaDoCadastro = { usuario: string; contaCriada: boolean };
+
+function veioDaRedefinicao(estado: unknown) {
+  return typeof estado === "object" && estado !== null && "senhaRedefinida" in estado;
+}
 
 function lerChegadaDoCadastro(estado: unknown): ChegadaDoCadastro | null {
   if (typeof estado !== "object" || estado === null) return null;
@@ -61,6 +65,7 @@ export default function EntrarPage() {
   return (
     <FormularioDeLogin
       sessaoExpirou={consulta.get("motivo") === "expirada"}
+      senhaRedefinida={veioDaRedefinicao(estadoDaNavegacao)}
       chegada={lerChegadaDoCadastro(estadoDaNavegacao)}
     />
   );
@@ -68,10 +73,11 @@ export default function EntrarPage() {
 
 type PropsDoFormularioDeLogin = {
   sessaoExpirou: boolean;
+  senhaRedefinida: boolean;
   chegada: ChegadaDoCadastro | null;
 };
 
-function FormularioDeLogin({ sessaoExpirou, chegada }: PropsDoFormularioDeLogin) {
+function FormularioDeLogin({ sessaoExpirou, senhaRedefinida, chegada }: PropsDoFormularioDeLogin) {
   const clienteDeConsultas = useQueryClient();
   const [usuario, setUsuario] = useState(chegada?.usuario ?? "");
   const [senha, setSenha] = useState("");
@@ -124,90 +130,80 @@ function FormularioDeLogin({ sessaoExpirou, chegada }: PropsDoFormularioDeLogin)
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-white font-texto text-tinta">
-      <div
-        aria-hidden
-        className="absolute -top-[30vh] -left-[25vw] h-[58vh] w-[115vw] max-w-[44rem] rounded-full bg-menta shadow-md"
-      />
+    <CascoDoAcesso voltarPara="/">
+      <h1 className="text-center font-titulo text-3xl font-bold">Olá</h1>
+      <p className="mt-2 text-center font-titulo text-xl">Faça o login na sua conta</p>
 
-      <div className="relative mx-auto flex w-full max-w-sm flex-1 flex-col px-6 pt-[env(safe-area-inset-top)]">
-        <Link
-          to="/"
-          className="-ml-2 mt-3 flex min-h-11 w-fit items-center gap-1 rounded-full pr-3 pl-1 font-semibold focus-visible:outline-2 focus-visible:outline-tinta"
-        >
-          <ChevronLeft aria-hidden className="size-5" />
-          Voltar
-        </Link>
-        <p className="mt-2 text-center font-marca text-3xl">Seed</p>
+      {chegada?.contaCriada ? (
+        <output className="mt-6 block rounded-xl bg-menta/25 px-4 py-3 text-center">
+          Conta criada. Entre com a sua senha.
+        </output>
+      ) : senhaRedefinida ? (
+        <output className="mt-6 block rounded-xl bg-menta/25 px-4 py-3 text-center">
+          Senha redefinida. Entre com a nova senha.
+        </output>
+      ) : (
+        sessaoExpirou && (
+          <output className="mt-6 block rounded-xl bg-menta/25 px-4 py-3 text-center">
+            Sua sessão expirou. Entre de novo.
+          </output>
+        )
+      )}
 
-        <main className="mt-[16vh] flex flex-1 flex-col">
-          <h1 className="text-center font-titulo text-3xl font-bold">Olá</h1>
-          <p className="mt-2 text-center font-titulo text-xl">Faça o login na sua conta</p>
+      <form noValidate onSubmit={aoEnviar} className="mt-8 flex flex-col gap-6">
+        <CampoDeTexto
+          ref={campoUsuario}
+          rotulo="Usuário"
+          erro={erros.usuario}
+          value={usuario}
+          onChange={(evento) => aoDigitar("usuario", evento.target.value)}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={TAMANHO_MAXIMO_DO_USUARIO}
+        />
+        <CampoDeTexto
+          ref={campoSenha}
+          rotulo="Senha"
+          erro={erros.senha}
+          value={senha}
+          onChange={(evento) => aoDigitar("senha", evento.target.value)}
+          type="password"
+          autoComplete="current-password"
+        />
 
-          {chegada?.contaCriada ? (
-            <output className="mt-6 block rounded-xl bg-menta/25 px-4 py-3 text-center">
-              Conta criada. Entre com a sua senha.
-            </output>
-          ) : (
-            sessaoExpirou && (
-              <output className="mt-6 block rounded-xl bg-menta/25 px-4 py-3 text-center">
-                Sua sessão expirou. Entre de novo.
-              </output>
-            )
-          )}
-
-          <form noValidate onSubmit={aoEnviar} className="mt-8 flex flex-col gap-6">
-            <CampoDeTexto
-              ref={campoUsuario}
-              rotulo="Usuário"
-              erro={erros.usuario}
-              value={usuario}
-              onChange={(evento) => aoDigitar("usuario", evento.target.value)}
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              maxLength={TAMANHO_MAXIMO_DO_USUARIO}
-            />
-            <CampoDeTexto
-              ref={campoSenha}
-              rotulo="Senha"
-              erro={erros.senha}
-              value={senha}
-              onChange={(evento) => aoDigitar("senha", evento.target.value)}
-              type="password"
-              autoComplete="current-password"
-            />
-
-            {login.isError && (
-              <p role="alert" className="text-center font-semibold text-red-700">
-                {mensagemDoErro(login.error)}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={login.isPending}
-              className="mx-auto min-h-12 w-full max-w-60 rounded-full bg-menta font-titulo text-xl font-bold shadow-md transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta disabled:opacity-70"
-            >
-              {login.isPending ? "Entrando…" : "Entrar"}
-            </button>
-          </form>
-
-          <p className="mt-4 flex items-center justify-center gap-1">
-            Ainda não tem conta?
-            <Link
-              to="/cadastro"
-              className="inline-flex min-h-11 items-center px-1 font-semibold text-menta-escuro underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-menta-escuro"
-            >
-              Criar conta
-            </Link>
+        {login.isError && (
+          <p role="alert" className="text-center font-semibold text-red-700">
+            {mensagemDoErro(login.error)}
           </p>
-        </main>
-      </div>
+        )}
 
-      <div aria-hidden className="relative mt-8 h-[16vh] min-h-20 shrink-0">
-        <div className="absolute top-0 -right-[15vw] h-[36vh] w-[105vw] max-w-[44rem] rounded-full bg-menta" />
-      </div>
-    </div>
+        <button
+          type="submit"
+          disabled={login.isPending}
+          className="mx-auto min-h-12 w-full max-w-60 rounded-full bg-menta font-titulo text-xl font-bold shadow-md transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta disabled:opacity-70"
+        >
+          {login.isPending ? "Entrando…" : "Entrar"}
+        </button>
+      </form>
+
+      <p className="mt-4 flex justify-center">
+        <Link
+          to="/esqueci-a-senha"
+          className="inline-flex min-h-11 items-center px-1 font-semibold text-menta-escuro underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-menta-escuro"
+        >
+          Esqueci a senha
+        </Link>
+      </p>
+      <p className="flex items-center justify-center gap-1">
+        Ainda não tem conta?
+        <Link
+          to="/cadastro"
+          className="inline-flex min-h-11 items-center px-1 font-semibold text-menta-escuro underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-menta-escuro"
+        >
+          Criar conta
+        </Link>
+      </p>
+    </CascoDoAcesso>
   );
 }
