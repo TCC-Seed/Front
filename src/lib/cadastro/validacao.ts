@@ -7,45 +7,71 @@ const FORMATO_DE_DATA = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 type Regra = (dados: DadosDoCadastro, hoje: string) => string | undefined;
 
+function erroDoTexto(
+  conteudo: string,
+  obrigatorio: string | undefined,
+  maximo: number,
+): string | undefined {
+  const valor = conteudo.trim();
+  if (obrigatorio && valor === "") return obrigatorio;
+  if (valor.length > maximo) return `Use até ${maximo} caracteres.`;
+  return undefined;
+}
+
 function texto(
   campo: Exclude<CampoDoCadastro, "aceite">,
   obrigatorio: string | undefined,
   maximo: number,
 ): Regra {
-  return (dados) => {
-    const valor = dados[campo].trim();
-    if (obrigatorio && valor === "") return obrigatorio;
-    if (valor.length > maximo) return `Use até ${maximo} caracteres.`;
-    return undefined;
-  };
+  return (dados) => erroDoTexto(dados[campo], obrigatorio, maximo);
+}
+
+export function erroDoNome(nome: string): string | undefined {
+  return erroDoTexto(nome, "Informe o nome.", 200);
+}
+
+export function erroDaMatricula(matricula: string): string | undefined {
+  return erroDoTexto(matricula, "Informe a matrícula.", 30);
+}
+
+export function erroDaFormacao(formacao: string): string | undefined {
+  return erroDoTexto(formacao, "Informe a formação.", 200);
+}
+
+export function erroDoUsuario(usuario: string): string | undefined {
+  const valor = usuario.trim();
+  if (valor === "") return "Informe o usuário.";
+  if (/\s/.test(valor)) return "O usuário não pode ter espaços.";
+  if (valor.length > 50) return "Use até 50 caracteres.";
+  return undefined;
+}
+
+export function erroDoNascimento(nascimento: string, hoje: string): string | undefined {
+  if (!ehDataValida(nascimento)) return "Informe a data de nascimento.";
+  if (dataEmQueCompletaAnos(nascimento, IDADE_MINIMA) > hoje) {
+    return "É preciso ter 18 anos ou mais para usar o Seed.";
+  }
+  return undefined;
+}
+
+export function erroDoPais(pais: string): string | undefined {
+  return pais.trim() === "" ? "Escolha o país de origem." : undefined;
 }
 
 const REGRAS: Record<CampoDoCadastro, Regra> = {
-  nome: texto("nome", "Informe o nome.", 200),
+  nome: ({ nome }) => erroDoNome(nome),
   email: ({ email }) => erroDoEmail(email),
-  usuario: ({ usuario }) => {
-    const valor = usuario.trim();
-    if (valor === "") return "Informe o usuário.";
-    if (/\s/.test(valor)) return "O usuário não pode ter espaços.";
-    if (valor.length > 50) return "Use até 50 caracteres.";
-    return undefined;
-  },
+  usuario: ({ usuario }) => erroDoUsuario(usuario),
   senha: ({ senha }) => (senha.length < 8 ? "Use no mínimo 8 caracteres." : undefined),
   confirmacao: ({ senha, confirmacao }) =>
     confirmacao !== senha ? "As senhas não conferem." : undefined,
   aceite: ({ aceite }) =>
     aceite ? undefined : "Para criar a conta, aceite o aviso de privacidade.",
-  matricula: texto("matricula", "Informe a matrícula.", 30),
-  nascimento: ({ nascimento }, hoje) => {
-    if (!ehDataValida(nascimento)) return "Informe a data de nascimento.";
-    if (dataEmQueCompletaAnos(nascimento, IDADE_MINIMA) > hoje) {
-      return "É preciso ter 18 anos ou mais para usar o Seed.";
-    }
-    return undefined;
-  },
-  pais: ({ pais }) => (pais.trim() === "" ? "Escolha o país de origem." : undefined),
+  matricula: ({ matricula }) => erroDaMatricula(matricula),
+  nascimento: ({ nascimento }, hoje) => erroDoNascimento(nascimento, hoje),
+  pais: ({ pais }) => erroDoPais(pais),
   ies: ({ ies }) => (ies === "" ? "Escolha a IES." : undefined),
-  formacao: texto("formacao", "Informe a formação.", 200),
+  formacao: ({ formacao }) => erroDaFormacao(formacao),
   nomeDaIes: texto("nomeDaIes", "Informe o nome da IES.", 200),
   regiaoDaIes: texto("regiaoDaIes", undefined, 100),
   chave: texto("chave", "Informe a chave de vínculo.", 128),

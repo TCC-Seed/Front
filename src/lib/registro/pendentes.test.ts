@@ -8,6 +8,7 @@ import {
   chaveDosPendentes,
   gravarPendente,
   lerPendentes,
+  renomearPendentes,
 } from "./pendentes";
 
 function notasCom(nota: Nota): Notas {
@@ -142,5 +143,36 @@ describe("pendentes do registro", () => {
     apagarPendentes("ana");
     window.removeEventListener(EVENTO_DOS_PENDENTES, ouvinte);
     expect(ouvinte).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("renomearPendentes", () => {
+  afterEach(() => localStorage.clear());
+
+  it("move os pendentes para o usuário novo e avisa", () => {
+    gravarPendente("ana", pendente("2026-12-07"));
+    const ouvinte = vi.fn<() => void>();
+    window.addEventListener(EVENTO_DOS_PENDENTES, ouvinte);
+    renomearPendentes("ana", "ana2");
+    window.removeEventListener(EVENTO_DOS_PENDENTES, ouvinte);
+    expect(lerPendentes("ana2")).toEqual([pendente("2026-12-07")]);
+    expect(localStorage.getItem(chaveDosPendentes("ana"))).toBeNull();
+    expect(ouvinte).toHaveBeenCalled();
+  });
+
+  it("soma com o que o usuário novo já tinha", () => {
+    gravarPendente("ana", pendente("2026-12-07", 4));
+    gravarPendente("ana2", pendente("2026-12-06", 2));
+    renomearPendentes("ana", "ana2");
+    expect(lerPendentes("ana2")).toEqual([pendente("2026-12-06", 2), pendente("2026-12-07", 4)]);
+  });
+
+  it("sem pendentes não faz nada", () => {
+    const ouvinte = vi.fn<() => void>();
+    window.addEventListener(EVENTO_DOS_PENDENTES, ouvinte);
+    renomearPendentes("ana", "ana2");
+    window.removeEventListener(EVENTO_DOS_PENDENTES, ouvinte);
+    expect(ouvinte).not.toHaveBeenCalled();
+    expect(localStorage.getItem(chaveDosPendentes("ana2"))).toBeNull();
   });
 });

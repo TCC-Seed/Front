@@ -2,7 +2,7 @@ import { api } from "./cliente";
 import { ErroApi, ErroDeRede } from "./erros";
 import type { LoginRequest, Sessao, TipoUsuario, UsuarioResponse } from "./tipos";
 
-const CAMINHO_DO_PERFIL: Record<TipoUsuario, string> = {
+export const CAMINHO_DO_PERFIL: Record<TipoUsuario, string> = {
   ESTUDANTE: "/estudante",
   FUNCIONARIO: "/funcionario",
 };

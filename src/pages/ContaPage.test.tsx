@@ -9,7 +9,7 @@ import { chaveDosPendentes, gravarPendente, lerPendentes } from "@/lib/registro/
 import { SECOES } from "@/lib/registro/secoes";
 import type { Notas } from "@/lib/registro/tipos";
 import { CHAVE_DA_PISTA } from "@/lib/sessao/pista";
-import { servidor } from "@/test/servidor";
+import { iesDoPerfil, perfilDe, servidor } from "@/test/servidor";
 
 type Papel = "estudante" | "funcionario";
 
@@ -27,9 +27,13 @@ function logoutResponde(resolver: HttpResponseResolver) {
 
 const CAMINHO_DO_REGISTRO = "/api-seed/estudante/formularios-base/respostas";
 
-function abrirConta(papel: Papel = "estudante", { registroSemRede = false } = {}) {
+function abrirConta(
+  papel: Papel = "estudante",
+  { registroSemRede = false, iesFalha = false } = {},
+) {
   servidor.use(
-    http.get(`/api-seed/${papel}`, () => HttpResponse.json({ username: "maria.silva" })),
+    perfilDe(papel, "maria.silva"),
+    iesFalha ? http.get("/api-seed/IES/:id", () => HttpResponse.error()) : iesDoPerfil,
     ...(registroSemRede
       ? [
           http.get(CAMINHO_DO_REGISTRO, () => HttpResponse.error()),
@@ -59,14 +63,65 @@ afterEach(() => {
 });
 
 describe("tela Minha conta", () => {
-  it("fica dentro do app, avisa que está em construção e oferece Sair", async () => {
+  it("fica dentro do app, sem o em construção, e oferece Sair", async () => {
     abrirConta("funcionario");
     const titulo = await screen.findByRole("heading", { level: 1, name: "Minha conta" });
     const principal = screen.getByRole("main");
     expect(principal).toContainElement(titulo);
-    expect(within(principal).getByText(/US3\/US4\/US13/)).toBeInTheDocument();
+    expect(within(principal).queryByText(/Em construção/)).not.toBeInTheDocument();
     expect(within(principal).getByRole("button", { name: "Sair" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Navegação do app" })).toBeInTheDocument();
+  });
+
+  it("mostra o nome, o papel e a IES no topo (RF-1)", async () => {
+    abrirConta("estudante");
+    expect(await screen.findByText("Ana Silva")).toBeInTheDocument();
+    expect(await screen.findByText(/Faculdade do Cerrado/)).toBeInTheDocument();
+    expect(screen.getByText(/Estudante/)).toBeInTheDocument();
+  });
+
+  it("mostra Funcionário para o funcionário (RF-1)", async () => {
+    abrirConta("funcionario");
+    expect(await screen.findByText("Bia Souza")).toBeInTheDocument();
+    expect(screen.getByText(/Funcionário/)).toBeInTheDocument();
+  });
+
+  it("se a IES não carrega, mostra só o nome e o papel (RF-1)", async () => {
+    abrirConta("estudante", { iesFalha: true });
+    expect(await screen.findByText("Ana Silva")).toBeInTheDocument();
+    expect(screen.getByText(/Estudante/)).toBeInTheDocument();
+    expect(screen.queryByText(/Faculdade do Cerrado/)).not.toBeInTheDocument();
+  });
+
+  it("lista Meus dados, Trocar a senha e Sair, nessa ordem (RF-2)", async () => {
+    abrirConta("estudante");
+    const lista = await screen.findByRole("list", { name: "Opções da conta" });
+    const itens = within(lista).getAllByRole("listitem");
+    expect(itens.map((item) => item.querySelector("a, button")?.textContent)).toEqual([
+      "Meus dados",
+      "Trocar a senha",
+      "Sair",
+    ]);
+    expect(within(lista).getByRole("link", { name: "Meus dados" })).toHaveAttribute(
+      "href",
+      "/app/conta/dados",
+    );
+    expect(within(lista).getByRole("link", { name: "Trocar a senha" })).toHaveAttribute(
+      "href",
+      "/app/conta/senha",
+    );
+  });
+
+  it("tocar em Meus dados abre a tela dos dados, com Voltar para a conta (RF-2)", async () => {
+    const { roteador } = abrirConta("estudante");
+    const usuario = userEvent.setup();
+    await usuario.click(await screen.findByRole("link", { name: "Meus dados" }));
+    expect(roteador.state.location.pathname).toBe("/app/conta/dados");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Meus dados" }),
+    ).toBeInTheDocument();
+    await usuario.click(screen.getByRole("link", { name: "Voltar" }));
+    expect(roteador.state.location.pathname).toBe("/app/conta");
   });
 
   it("o diálogo só aparece quando a pessoa pede para sair", async () => {

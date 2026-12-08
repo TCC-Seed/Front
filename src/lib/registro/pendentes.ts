@@ -92,6 +92,14 @@ export function apagarPendente(username: string, data: string) {
   );
 }
 
+export function renomearPendentes(antigo: string, novo: string) {
+  const movidos = lerPendentes(antigo);
+  if (movidos.length === 0 || antigo === novo) return;
+  const datasMovidas = new Set(movidos.map(({ data }) => data));
+  const ficam = lerPendentes(novo).filter(({ data }) => !datasMovidas.has(data));
+  if (guardar(novo, [...ficam, ...movidos])) guardar(antigo, []);
+}
+
 export function apagarPendentes(username: string) {
   guardar(username, []);
 }

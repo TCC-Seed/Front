@@ -41,6 +41,38 @@ export type FuncionarioCadastroRequest = CadastroComum & { formacao: string } & 
 
 export type FuncionarioCadastroResponse = UsuarioResponse & { chaveIes: string | null };
 
+export type Genero = "FEMININO" | "MASCULINO" | "OUTRO" | "NAO_INFORMAR";
+
+export type PerfilDoEstudante = {
+  id: number;
+  email: string;
+  username: string;
+  nome: string;
+  matricula: string;
+  nascimento: string;
+  genero: Genero | null;
+  paisOrigem: string;
+  iesId: number;
+};
+
+export type PerfilDoFuncionario = {
+  id: number;
+  email: string;
+  username: string;
+  nome: string;
+  formacao: string;
+  iesId: number;
+};
+
+export type PerfilDo<T extends TipoUsuario> = T extends "ESTUDANTE"
+  ? PerfilDoEstudante
+  : PerfilDoFuncionario;
+
+export type ExclusaoDaConta = {
+  ultimoFuncionario: boolean;
+  estudantes: number;
+};
+
 export type Ies = {
   id: number;
   nome: string;
