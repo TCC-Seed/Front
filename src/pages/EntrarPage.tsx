@@ -30,8 +30,11 @@ function credenciaisRecusadas(erro: unknown) {
 
 type ChegadaDoCadastro = { usuario: string; contaCriada: boolean };
 
-function veioDaRedefinicao(estado: unknown) {
-  return typeof estado === "object" && estado !== null && "senhaRedefinida" in estado;
+function lerAvisoDaSenha(estado: unknown): string | null {
+  if (typeof estado !== "object" || estado === null) return null;
+  if ("senhaAlterada" in estado) return "Senha alterada. Entre com a nova senha.";
+  if ("senhaRedefinida" in estado) return "Senha redefinida. Entre com a nova senha.";
+  return null;
 }
 
 function lerChegadaDoCadastro(estado: unknown): ChegadaDoCadastro | null {
@@ -65,7 +68,7 @@ export default function EntrarPage() {
   return (
     <FormularioDeLogin
       sessaoExpirou={consulta.get("motivo") === "expirada"}
-      senhaRedefinida={veioDaRedefinicao(estadoDaNavegacao)}
+      avisoDaSenha={lerAvisoDaSenha(estadoDaNavegacao)}
       chegada={lerChegadaDoCadastro(estadoDaNavegacao)}
     />
   );
@@ -73,11 +76,11 @@ export default function EntrarPage() {
 
 type PropsDoFormularioDeLogin = {
   sessaoExpirou: boolean;
-  senhaRedefinida: boolean;
+  avisoDaSenha: string | null;
   chegada: ChegadaDoCadastro | null;
 };
 
-function FormularioDeLogin({ sessaoExpirou, senhaRedefinida, chegada }: PropsDoFormularioDeLogin) {
+function FormularioDeLogin({ sessaoExpirou, avisoDaSenha, chegada }: PropsDoFormularioDeLogin) {
   const clienteDeConsultas = useQueryClient();
   const [usuario, setUsuario] = useState(chegada?.usuario ?? "");
   const [senha, setSenha] = useState("");
@@ -138,9 +141,9 @@ function FormularioDeLogin({ sessaoExpirou, senhaRedefinida, chegada }: PropsDoF
         <output className="mt-6 block rounded-xl bg-menta/25 px-4 py-3 text-center">
           Conta criada. Entre com a sua senha.
         </output>
-      ) : senhaRedefinida ? (
+      ) : avisoDaSenha ? (
         <output className="mt-6 block rounded-xl bg-menta/25 px-4 py-3 text-center">
-          Senha redefinida. Entre com a nova senha.
+          {avisoDaSenha}
         </output>
       ) : (
         sessaoExpirou && (
