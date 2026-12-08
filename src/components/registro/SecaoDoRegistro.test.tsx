@@ -5,11 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Nota } from "@/lib/registro/tipos";
 import SecaoDoRegistro from "./SecaoDoRegistro";
 
-const SONO = {
-  campo: "secaoSono",
-  rotulo: "Sono",
-  descricao: "Avalia a duração e a qualidade do sono.",
-} as const;
+const SONO = { campo: "secaoSono", rotulo: "Sono" } as const;
 const BEM_ESTAR = { campo: "secaoBemEstar", rotulo: "Bem-estar geral", obrigatoria: true } as const;
 
 function desenhar({
@@ -207,7 +203,9 @@ describe("explicação da seção", () => {
 
     await usuario.click(botao);
     expect(botao).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("note")).toHaveTextContent("Avalia a duração e a qualidade do sono.");
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Avalia a duração, a qualidade e a regularidade do sono, assim como a sensação de descanso e recuperação.",
+    );
 
     await usuario.click(botao);
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
@@ -245,17 +243,5 @@ describe("explicação da seção", () => {
   it("mantém o nome do grupo só com o nome da seção", () => {
     desenhar();
     expect(screen.getByRole("group", { name: "Sono" })).toBeInTheDocument();
-  });
-
-  it("não mostra o i quando a seção não tem descrição", () => {
-    render(
-      <SecaoDoRegistro
-        secao={{ campo: "secaoSono", rotulo: "Sono" }}
-        nota={undefined}
-        aoEscolher={vi.fn<(nota: Nota) => void>()}
-        semNota={false}
-      />,
-    );
-    expect(screen.queryByRole("button", { name: "O que é Sono?" })).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { useId, type Ref } from "react";
 import { NOTAS } from "@/lib/registro/notas";
-import { ehObrigatoria, type Secao } from "@/lib/registro/secoes";
+import { DESCRICOES, ehObrigatoria, type Secao } from "@/lib/registro/secoes";
 import type { Nota } from "@/lib/registro/tipos";
 import CarinhaDaNota from "./CarinhaDaNota";
 import ExplicacaoDaSecao from "./ExplicacaoDaSecao";
@@ -45,7 +45,7 @@ export default function SecaoDoRegistro({
             <span className="font-texto text-sm font-normal text-gray-700">(obrigatória)</span>
           )}
         </span>
-        {secao.descricao && <ExplicacaoDaSecao rotulo={secao.rotulo} descricao={secao.descricao} />}
+        <ExplicacaoDaSecao rotulo={secao.rotulo} descricao={DESCRICOES[secao.campo]} />
       </legend>
       <div className="mt-1 flex justify-between gap-1">
         {NOTAS.map((descricao, indice) => (

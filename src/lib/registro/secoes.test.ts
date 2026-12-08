@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SECOES } from "./secoes";
+import { DESCRICOES, SECOES } from "./secoes";
 
 describe("SECOES", () => {
   it("segue a ordem e os nomes do documento da Gabriela", () => {
@@ -36,8 +36,8 @@ describe("SECOES", () => {
   });
 
   it("tem a descrição do documento da Gabriela em cada seção", () => {
-    expect(SECOES.every(({ descricao }) => descricao.length > 0)).toBe(true);
-    expect(SECOES[8].descricao).toBe(
+    expect(SECOES.every(({ campo }) => DESCRICOES[campo].length > 0)).toBe(true);
+    expect(DESCRICOES.secaoSono).toBe(
       "Avalia a duração, a qualidade e a regularidade do sono, assim como a sensação de descanso e recuperação.",
     );
   });
