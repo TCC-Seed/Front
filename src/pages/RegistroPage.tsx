@@ -8,15 +8,15 @@ import SecaoDoRegistro from "@/components/registro/SecaoDoRegistro";
 import { ErroApi } from "@/lib/api/erros";
 import type { Sessao } from "@/lib/api/tipos";
 import { formatarDiaEMes, hojeEmBrasilia } from "@/lib/datas/brasilia";
-import { SECOES } from "@/lib/registro/secoes";
-import type { CampoDaSecao, Nota, Notas, Pendente, RegistroDiario } from "@/lib/registro/tipos";
+import { SECOES, ehObrigatoria } from "@/lib/registro/secoes";
+import type { CampoDaSecao, Nota, Notas } from "@/lib/registro/tipos";
 import { usePendentes } from "@/lib/registro/usePendentes";
 import { useRegistroDoDia } from "@/lib/registro/useRegistroDoDia";
 import {
   MENSAGEM_NOTAS_FALTANDO,
   contarRespondidas,
-  primeiraSecaoSemNota,
-  temTodasAsNotas,
+  notasDoRegistro,
+  primeiraObrigatoriaSemNota,
 } from "@/lib/registro/validacao";
 
 const MENSAGEM_ERRO_AO_SALVAR = "Não foi possível salvar o registro agora. Tente de novo.";
@@ -26,10 +26,6 @@ const MENSAGEM_GUARDADO =
 type Origem = "nada" | "vazio" | "api" | "pendente";
 
 const PRIORIDADE: Record<Origem, number> = { nada: 0, vazio: 1, api: 2, pendente: 3 };
-
-function notasDoRegistro(registro: RegistroDiario | Pendente["notas"]): Notas {
-  return Object.fromEntries(SECOES.map(({ campo }) => [campo, registro[campo]]));
-}
 
 function mensagemDoErro(erro: unknown): string {
   if (erro instanceof ErroApi && erro.status < 500) {
@@ -125,7 +121,7 @@ function FormularioDoDia({
     if (gravacao.isSuccess || gravacao.isError) gravacao.reset();
   }
 
-  function escolher(campo: CampoDaSecao, nota: Nota) {
+  function escolher(campo: CampoDaSecao, nota: Nota | null) {
     aoMudar();
     setNotas((atuais) => ({ ...atuais, [campo]: nota }));
   }
@@ -143,10 +139,10 @@ function FormularioDoDia({
       aoVirarODia(hoje, true);
       return;
     }
-    if (!temTodasAsNotas(notas)) {
+    const faltando = primeiraObrigatoriaSemNota(notas);
+    if (faltando) {
       setMostrarFaltas(true);
-      const faltando = primeiraSecaoSemNota(notas);
-      const opcao = faltando ? primeirasOpcoes.current[faltando] : null;
+      const opcao = primeirasOpcoes.current[faltando];
       opcao?.focus();
       opcao?.scrollIntoView({ block: "center" });
       return;
@@ -165,7 +161,7 @@ function FormularioDoDia({
   if (origem === "nada") return <Carregando mensagem="Carregando o registro de hoje…" />;
 
   const respondidas = contarRespondidas(notas);
-  const faltam = mostrarFaltas && !temTodasAsNotas(notas);
+  const faltam = mostrarFaltas && primeiraObrigatoriaSemNota(notas) !== null;
   const jaExiste = Boolean(consulta.data ?? pendenteDeHoje);
   const guardado = gravacao.data?.tipo === "guardado";
 
@@ -197,7 +193,10 @@ function FormularioDoDia({
             secao={secao}
             nota={notas[secao.campo]}
             aoEscolher={(nota) => escolher(secao.campo, nota)}
-            semNota={mostrarFaltas && notas[secao.campo] === undefined}
+            aoPular={ehObrigatoria(secao) ? undefined : () => escolher(secao.campo, null)}
+            semNota={
+              mostrarFaltas && ehObrigatoria(secao) && typeof notas[secao.campo] !== "number"
+            }
             ref={(elemento) => {
               primeirasOpcoes.current[secao.campo] = elemento;
             }}
