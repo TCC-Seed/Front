@@ -1,4 +1,4 @@
-import { OPCOES_DE_PERIODO, type DiasDoPeriodo } from "@/lib/painel/periodo";
+import { OPCOES_DE_PERIODO, rotuloDoPeriodo, type DiasDoPeriodo } from "@/lib/painel/periodo";
 
 type Props = {
   valor: DiasDoPeriodo;
@@ -21,7 +21,7 @@ export default function SeletorDePeriodo({ valor, aoEscolher }: Props) {
               escolhido ? "border-menta-escuro bg-menta" : "border-tinta/20 bg-white"
             }`}
           >
-            {dias} dias
+            {rotuloDoPeriodo(dias)}
           </button>
         );
       })}

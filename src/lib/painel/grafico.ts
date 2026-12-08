@@ -24,8 +24,17 @@ export function pontosIsolados(pontos: readonly PontoDaEvolucao[]): number[] {
   return trechosDaLinha(pontos).flatMap((trecho) => (trecho.length === 1 ? trecho : []));
 }
 
-function descrever({ data, media }: PontoDaEvolucao): string {
-  return `${formatarMedia(media ?? 0)} em ${formatarDiaEMes(data)}`;
+export function intervaloDoPonto({ data, fim }: PontoDaEvolucao): string {
+  if (data === fim) return formatarDiaEMes(data);
+  return `${formatarDiaEMes(data)} a ${formatarDiaEMes(fim)}`;
+}
+
+function descrever(ponto: PontoDaEvolucao): string {
+  const quando =
+    ponto.data === ponto.fim
+      ? `em ${formatarDiaEMes(ponto.data)}`
+      : `na semana de ${intervaloDoPonto(ponto)}`;
+  return `${formatarMedia(ponto.media ?? 0)} ${quando}`;
 }
 
 export function resumoDoGrafico(pontos: readonly PontoDaEvolucao[]): string {

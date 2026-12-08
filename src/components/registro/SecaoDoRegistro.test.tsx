@@ -192,3 +192,56 @@ describe("SecaoDoRegistro", () => {
     expect(ref.current).toBe(screen.getByRole("radio", { name: "Muito ruim" }));
   });
 });
+
+describe("explicação da seção", () => {
+  it("abre a caixa com a descrição ao tocar no i e fecha ao tocar de novo", async () => {
+    desenhar();
+    const usuario = userEvent.setup();
+    const botao = screen.getByRole("button", { name: "O que é Sono?" });
+    expect(botao).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+
+    await usuario.click(botao);
+    expect(botao).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Avalia a duração, a qualidade e a regularidade do sono, assim como a sensação de descanso e recuperação.",
+    );
+
+    await usuario.click(botao);
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("fecha ao tocar fora da caixa", async () => {
+    render(
+      <>
+        <SecaoDoRegistro
+          secao={SONO}
+          nota={undefined}
+          aoEscolher={vi.fn<(nota: Nota) => void>()}
+          semNota={false}
+        />
+        <p>fora</p>
+      </>,
+    );
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "O que é Sono?" }));
+    await usuario.click(screen.getByRole("note"));
+    expect(screen.getByRole("note")).toBeInTheDocument();
+
+    await usuario.click(screen.getByText("fora"));
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("fecha com Esc", async () => {
+    desenhar();
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "O que é Sono?" }));
+    await usuario.keyboard("{Escape}");
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("mantém o nome do grupo só com o nome da seção", () => {
+    desenhar();
+    expect(screen.getByRole("group", { name: "Sono" })).toBeInTheDocument();
+  });
+});

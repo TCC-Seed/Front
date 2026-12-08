@@ -1,7 +1,7 @@
 import { NOTAS } from "@/lib/registro/notas";
 import { SECOES } from "@/lib/registro/secoes";
 import type { CampoDaSecao, NotasDoRegistro } from "@/lib/registro/tipos";
-import { diasDoPeriodo, type Periodo } from "./periodo";
+import { agrupamentoDe, blocosDoPeriodo, type Agrupamento, type Periodo } from "./periodo";
 
 export const MINIMO_DE_ESTUDANTES = 3;
 
@@ -27,13 +27,19 @@ export type MediaDaSecao = {
   comNota: number;
 };
 
-export type PontoDaEvolucao = { data: string; media: number | null; registros: number };
+export type PontoDaEvolucao = {
+  data: string;
+  fim: string;
+  media: number | null;
+  registros: number;
+};
 
 export type ResumoDoPainel = {
   registros: number;
   estudantes: number;
   suficiente: boolean;
   porSecao: MediaDaSecao[];
+  agrupamento: Agrupamento;
   evolucao: PontoDaEvolucao[];
 };
 
@@ -55,10 +61,11 @@ export function resumirPainel(
 ): ResumoDoPainel {
   const estudantes = new Set(respostas.map(({ token }) => token)).size;
 
-  const porSecao = SECOES.map(({ campo, rotulo }) => {
+  const [destaque, ...outras] = SECOES.map(({ campo, rotulo }) => {
     const notas = notasDe(respostas, campo);
     return { campo, rotulo, media: media(notas), comNota: notas.length };
   });
+  const porSecao = destaque ? [destaque, ...ordenarPorAtencao(outras)] : [];
 
   const porDia = new Map<string, RespostaDoPainel[]>();
   for (const resposta of respostas) {
@@ -67,9 +74,18 @@ export function resumirPainel(
       resposta,
     ]);
   }
-  const evolucao = diasDoPeriodo(periodo).map((data) => {
-    const notas = notasDe(porDia.get(data) ?? [], "secaoBemEstar");
-    return { data, media: media(notas), registros: notas.length };
+  const agrupamento = agrupamentoDe(periodo);
+  const evolucao = blocosDoPeriodo(periodo, agrupamento).map((dias) => {
+    const notas = notasDe(
+      dias.flatMap((dia) => porDia.get(dia) ?? []),
+      "secaoBemEstar",
+    );
+    return {
+      data: dias[0] ?? periodo.dataInicio,
+      fim: dias.at(-1) ?? periodo.dataFim,
+      media: media(notas),
+      registros: notas.length,
+    };
   });
 
   return {
@@ -77,8 +93,17 @@ export function resumirPainel(
     estudantes,
     suficiente: estudantes >= MINIMO_DE_ESTUDANTES,
     porSecao,
+    agrupamento,
     evolucao,
   };
+}
+
+export function ordenarPorAtencao(secoes: readonly MediaDaSecao[]): MediaDaSecao[] {
+  return secoes.toSorted((a, b) => {
+    if (a.media === null || b.media === null)
+      return Number(a.media === null) - Number(b.media === null);
+    return arredondar(a.media) - arredondar(b.media);
+  });
 }
 
 function arredondar(valor: number): number {

@@ -1,4 +1,7 @@
+import descricoes from "./descricoes.json";
 import type { CampoDaSecao } from "./tipos";
+
+export const DESCRICOES: Readonly<Record<CampoDaSecao, string>> = descricoes;
 
 export type Secao = { campo: CampoDaSecao; rotulo: string; obrigatoria?: true };
 

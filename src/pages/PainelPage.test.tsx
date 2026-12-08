@@ -1,4 +1,4 @@
-import { configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
@@ -8,8 +8,6 @@ import type { AnotacaoRecebida, RespostaDoPainel } from "@/lib/painel/resumo";
 import { SECOES } from "@/lib/registro/secoes";
 import type { CampoDaSecao, Nota } from "@/lib/registro/tipos";
 import { servidor } from "@/test/servidor";
-
-configure({ asyncUtilTimeout: 5000 });
 
 const RESPOSTAS = "/api-seed/funcionario/formularios-base/respostas";
 const ANOTACOES = `${RESPOSTAS}/anotacoes`;
@@ -88,9 +86,16 @@ function tresEstudantes() {
   return [
     resposta(TOKENS[0] ?? "", "2026-12-08", { secaoBemEstar: 4, secaoSono: 5 }),
     resposta(TOKENS[1] ?? "", "2026-12-07", { secaoBemEstar: 3, secaoSono: null }),
-    resposta(TOKENS[2] ?? "", "2026-12-07", { secaoBemEstar: 5, secaoSono: 2 }),
-    resposta(TOKENS[0] ?? "", "2026-11-20", { secaoBemEstar: 2 }),
+    resposta(TOKENS[2] ?? "", "2026-12-07", { secaoBemEstar: 5, secaoSono: 2, secaoHidratacao: 1 }),
+    resposta(TOKENS[0] ?? "", "2026-12-03", { secaoBemEstar: 2 }),
   ];
+}
+
+async function escolherPeriodo(usuario: ReturnType<typeof userEvent.setup>, rotulo: string) {
+  await usuario.click(await screen.findByRole("button", { name: rotulo }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: rotulo })).toHaveAttribute("aria-pressed", "true"),
+  );
 }
 
 beforeEach(() => {
@@ -102,16 +107,21 @@ afterEach(() => {
 });
 
 describe("painel do funcionário", { timeout: 15_000 }, () => {
-  it("abre em 30 dias, terminando hoje", async () => {
+  it("tem 1 dia, 7 dias e 100 dias, e abre em 1 dia, só com hoje e sem gráfico", async () => {
     const { periodos } = abrirPainel({ respostas: tresEstudantes() });
 
     expect(await screen.findByRole("heading", { name: "Painel" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "30 dias" })).toHaveAttribute("aria-pressed", "true");
-    await waitFor(() => expect(periodos).toContain("2026-11-09..2026-12-08"));
+    expect(screen.getByRole("button", { name: "1 dia" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "7 dias" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "100 dias" })).toBeInTheDocument();
+    await waitFor(() => expect(periodos).toContain("2026-12-08..2026-12-08"));
+    expect(await screen.findByRole("list", { name: "Resumo do período" })).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
   it("mostra as contagens e as médias por seção", async () => {
-    abrirPainel({ respostas: tresEstudantes() });
+    const { usuario } = abrirPainel({ respostas: tresEstudantes() });
+    await escolherPeriodo(usuario, "7 dias");
 
     const contagem = await screen.findByRole("list", { name: "Resumo do período" });
     expect(within(contagem).getByText("4")).toBeInTheDocument();
@@ -131,46 +141,87 @@ describe("painel do funcionário", { timeout: 15_000 }, () => {
     expect(within(lazer).getByText("Sem notas no período")).toBeInTheDocument();
   });
 
+  it("põe as outras seções da pior média para a melhor, depois do Bem-estar geral", async () => {
+    const { usuario } = abrirPainel({ respostas: tresEstudantes() });
+    await escolherPeriodo(usuario, "7 dias");
+
+    const secoes = within(
+      await screen.findByRole("region", { name: "Média por seção" }),
+    ).getAllByRole("listitem");
+    expect(secoes[0]).toHaveAccessibleName("Hidratação");
+    expect(secoes[1]).toHaveAccessibleName("Sono e descanso");
+  });
+
   it("mostra o gráfico do bem-estar geral com o resumo em texto", async () => {
-    abrirPainel({ respostas: tresEstudantes() });
+    const { usuario } = abrirPainel({ respostas: tresEstudantes() });
+    await escolherPeriodo(usuario, "7 dias");
 
     expect(
       await screen.findByRole("img", {
-        name: "Média do bem-estar geral de 2,0 em 20/11 a 4,0 em 08/12",
+        name: "Média do bem-estar geral de 2,0 em 03/12 a 4,0 em 08/12",
       }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Bem-estar geral por dia" })).toBeInTheDocument();
   });
 
   it("mostra cada dia pelo controle do gráfico e na tabela", async () => {
     const { usuario } = abrirPainel({ respostas: tresEstudantes() });
+    await escolherPeriodo(usuario, "7 dias");
     const dia = await screen.findByRole("slider", {
       name: "Escolha um dia do gráfico do bem-estar geral",
     });
 
-    expect(dia).toHaveAttribute("max", "29");
+    expect(dia).toHaveAttribute("max", "6");
 
-    fireEvent.change(dia, { target: { value: "28" } });
+    fireEvent.change(dia, { target: { value: "5" } });
     expect(screen.getByText("07/12 · 4,0 · Bom · 2 registros")).toBeInTheDocument();
-    fireEvent.change(dia, { target: { value: "29" } });
+    fireEvent.change(dia, { target: { value: "6" } });
     expect(screen.getByText("08/12 · 4,0 · Bom · 1 registro")).toBeInTheDocument();
     dia.focus();
     await usuario.keyboard("{Escape}");
     expect(screen.getByText("Toque no gráfico para ver cada dia.")).toBeInTheDocument();
 
-    const tabela = screen.getByRole("table");
+    const tabela = screen.getByRole("table", { name: "Bem-estar geral por dia" });
     expect(within(tabela).getAllByRole("row")).toHaveLength(4);
+  });
+
+  it("em 100 dias, mostra o bem-estar geral por semana, com a lista das semanas", async () => {
+    const { periodos, usuario } = abrirPainel({
+      respostas: [
+        ...tresEstudantes(),
+        resposta(TOKENS[1] ?? "", "2026-11-20", { secaoBemEstar: 1 }),
+      ],
+    });
+    await escolherPeriodo(usuario, "100 dias");
+
+    await waitFor(() => expect(periodos).toContain("2026-08-31..2026-12-08"));
+    expect(
+      await screen.findByRole("heading", { name: "Bem-estar geral por semana" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("slider", { name: "Escolha uma semana do gráfico do bem-estar geral" }),
+    ).toHaveAttribute("max", "14");
+    const linhas = within(
+      screen.getByRole("table", { name: "Bem-estar geral por semana" }),
+    ).getAllByRole("row");
+    expect(linhas).toHaveLength(3);
+    expect(linhas[1]).toHaveTextContent("18/11 a 24/11");
+    expect(linhas[1]).toHaveTextContent("1,0 · Muito ruim");
+    expect(linhas[2]).toHaveTextContent("02/12 a 08/12");
+    expect(linhas[2]).toHaveTextContent("3,5 · Bom");
   });
 
   it("troca o período e atualiza o painel inteiro", async () => {
     const { periodos, usuario } = abrirPainel({ respostas: tresEstudantes() });
-    await screen.findByRole("region", { name: "Bem-estar geral" });
+    const contagem = await screen.findByRole("list", { name: "Resumo do período" });
+    expect(within(contagem).getAllByText("1")).toHaveLength(2);
 
-    await usuario.click(screen.getByRole("button", { name: "7 dias" }));
+    await escolherPeriodo(usuario, "7 dias");
 
     await waitFor(() => expect(periodos).toContain("2026-12-02..2026-12-08"));
-    const contagem = await screen.findByRole("list", { name: "Resumo do período" });
-    await waitFor(() => expect(within(contagem).getAllByText("3")).toHaveLength(2));
-    expect(screen.getByRole("button", { name: "7 dias" })).toHaveAttribute("aria-pressed", "true");
+    const novaContagem = await screen.findByRole("list", { name: "Resumo do período" });
+    await waitFor(() => expect(within(novaContagem).getByText("4")).toBeInTheDocument());
+    expect(within(novaContagem).getByText("3")).toBeInTheDocument();
   });
 
   it("esconde médias e gráfico com menos de 3 estudantes", async () => {
@@ -194,23 +245,21 @@ describe("painel do funcionário", { timeout: 15_000 }, () => {
     abrirPainel();
 
     expect(await screen.findByText("Nenhum registro neste período.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "90 dias" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "100 dias" })).toBeInTheDocument();
   });
 
   it("mostra o erro e tenta de novo", async () => {
     let falhar = true;
-    abrirPainel({
+    const { usuario } = abrirPainel({
       respostaDasRespostas: () =>
         falhar ? new HttpResponse(null, { status: 500 }) : pagina(tresEstudantes()),
     });
 
     expect(await screen.findByText("Não foi possível carregar o painel.")).toBeInTheDocument();
     falhar = false;
-    await userEvent
-      .setup({ delay: null })
-      .click(screen.getByRole("button", { name: "Tentar de novo" }));
+    await usuario.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
-    expect(await screen.findByRole("region", { name: "Bem-estar geral" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Resumo do período" })).toBeInTheDocument();
   });
 
   it("mostra o carregamento enquanto busca", async () => {

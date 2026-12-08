@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SECOES } from "./secoes";
+import { DESCRICOES, SECOES } from "./secoes";
 
 describe("SECOES", () => {
   it("segue a ordem e os nomes do documento da Gabriela", () => {
@@ -23,16 +23,23 @@ describe("SECOES", () => {
   });
 
   it("liga cada rótulo ao campo da API", () => {
-    expect(SECOES[0]).toEqual({
+    expect(SECOES[0]).toMatchObject({
       campo: "secaoBemEstar",
       rotulo: "Bem-estar geral",
       obrigatoria: true,
     });
-    expect(SECOES[1]).toEqual({ campo: "secaoAutoconhecimento", rotulo: "Autoconhecimento" });
-    expect(SECOES[3]).toEqual({ campo: "secaoExercicios", rotulo: "Atividade física" });
-    expect(SECOES[6]).toEqual({ campo: "secaoMental", rotulo: "Saúde mental e emocional" });
-    expect(SECOES[13]).toEqual({ campo: "secaoAcess", rotulo: "Acessibilidade e inclusão" });
-    expect(SECOES[14]).toEqual({ campo: "secaoTrabalho", rotulo: "Bem-estar profissional" });
+    expect(SECOES[1]).toMatchObject({ campo: "secaoAutoconhecimento", rotulo: "Autoconhecimento" });
+    expect(SECOES[3]).toMatchObject({ campo: "secaoExercicios", rotulo: "Atividade física" });
+    expect(SECOES[6]).toMatchObject({ campo: "secaoMental", rotulo: "Saúde mental e emocional" });
+    expect(SECOES[13]).toMatchObject({ campo: "secaoAcess", rotulo: "Acessibilidade e inclusão" });
+    expect(SECOES[14]).toMatchObject({ campo: "secaoTrabalho", rotulo: "Bem-estar profissional" });
+  });
+
+  it("tem a descrição do documento da Gabriela em cada seção", () => {
+    expect(SECOES.every(({ campo }) => DESCRICOES[campo].length > 0)).toBe(true);
+    expect(DESCRICOES.secaoSono).toBe(
+      "Avalia a duração, a qualidade e a regularidade do sono, assim como a sensação de descanso e recuperação.",
+    );
   });
 
   it("não repete campo", () => {

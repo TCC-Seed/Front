@@ -1,0 +1,17 @@
+{
+  "secaoBemEstar": "Acompanha a percepção global do estudante sobre sua qualidade de vida, satisfação pessoal, equilíbrio entre as diferentes dimensões do bem-estar e como se sente no momento.",
+  "secaoAutoconhecimento": "Acompanha a percepção do estudante sobre si mesmo, suas emoções, autoestima, valores, objetivos pessoais e desenvolvimento individual.",
+  "secaoHidratacao": "Avalia os hábitos de consumo de água e a regularidade da hidratação ao longo do dia.",
+  "secaoExercicios": "Acompanha a frequência de exercícios físicos, a prática de esportes, o sedentarismo e a disposição física.",
+  "secaoAlimentacao": "Avalia os hábitos alimentares, a regularidade das refeições, a qualidade da alimentação e o acesso a alimentos adequados.",
+  "secaoAcademia": "Acompanha a satisfação com o curso, a carga de estudos, o desempenho acadêmico, a motivação e a pressão relacionada à universidade.",
+  "secaoMental": "Acompanha o estado emocional do estudante, considerando sentimentos de ansiedade, estresse, tristeza, sobrecarga e equilíbrio emocional, sem finalidade diagnóstica.",
+  "secaoSocial": "Acompanha a qualidade das relações interpessoais, amizades, rede de apoio, sentimento de pertencimento e possíveis situações de isolamento social.",
+  "secaoSono": "Avalia a duração, a qualidade e a regularidade do sono, assim como a sensação de descanso e recuperação.",
+  "secaoLazer": "Acompanha a disponibilidade de tempo livre, a prática de hobbies e a realização de atividades prazerosas.",
+  "secaoCultura": "Acompanha a participação em atividades culturais e artísticas, a liberdade de expressão e o acesso a experiências culturais.",
+  "secaoFinanceiro": "Avalia a estabilidade financeira, a capacidade de atender às necessidades básicas, as preocupações econômicas e o impacto das finanças na vida acadêmica.",
+  "secaoAmoroso": "Avalia o bem-estar relacionado à vida amorosa, à satisfação afetiva, ao respeito, à segurança emocional e à qualidade dos relacionamentos.",
+  "secaoAcess": "Identifica barreiras físicas, digitais, pedagógicas e sociais que possam dificultar a participação plena do estudante no ambiente universitário.",
+  "secaoTrabalho": "Avalia a satisfação com o trabalho ou estágio, a carga de trabalho, as perspectivas profissionais e a conciliação entre trabalho e estudos."
+}

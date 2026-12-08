@@ -1,7 +1,9 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { servidor } from "./servidor";
+
+configure({ asyncUtilTimeout: 5000 });
 
 class ObservadorDeVisibilidadeDeTeste {
   readonly root = null;
