@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { ErroDeRede } from "@/lib/api/erros";
 import { buscarRegistroDoDia, salvarRegistroDoDia, type RegistroDoDia } from "@/lib/api/registro";
-import { hojeEmBrasilia } from "@/lib/datas/brasilia";
 import { apagarPendente, gravarPendente } from "./pendentes";
 import type { RegistroDiario } from "./tipos";
 
@@ -16,9 +14,8 @@ export type ResultadoDaGravacao =
   | { tipo: "salvo"; registro: RegistroDiario }
   | { tipo: "guardado" };
 
-export function useRegistroDoDia(username: string) {
+export function useRegistroDoDia(username: string, data: string) {
   const clienteDeConsultas = useQueryClient();
-  const [data, setData] = useState(hojeEmBrasilia);
 
   const consulta = useQuery({
     queryKey: chaveDoRegistroDiario(username, data),
@@ -47,15 +44,8 @@ export function useRegistroDoDia(username: string) {
   });
 
   function salvar(registro: Omit<RegistroDoDia, "data">) {
-    const hoje = hojeEmBrasilia();
-    const mesmoDia = hoje === data;
-    if (!mesmoDia) setData(hoje);
-    gravacao.mutate({
-      ...registro,
-      data: hoje,
-      idConhecido: mesmoDia ? consulta.data?.id : undefined,
-    });
+    gravacao.mutate({ ...registro, data, idConhecido: consulta.data?.id });
   }
 
-  return { data, consulta, gravacao, salvar };
+  return { consulta, gravacao, salvar };
 }

@@ -39,7 +39,9 @@ function abrirRegistro({
     http.get(CAMINHO, async ({ request }) => {
       chamadas.push({ metodo: "GET", caminho: new URL(request.url).pathname, corpo: null });
       if (respostaDoGet) return respostaDoGet();
-      return HttpResponse.json({ content: pagina, totalElements: pagina.length });
+      const dia = new URL(request.url).searchParams.get("dataInicio");
+      const doDia = pagina.filter((item) => dia === null || item.dataPreenchimento === dia);
+      return HttpResponse.json({ content: doDia, totalElements: doDia.length });
     }),
     http.post(CAMINHO, async ({ request }) => {
       const corpo = (await request.json()) as Record<string, unknown>;
@@ -408,5 +410,89 @@ describe("registro sem conexão", () => {
     expect(await screen.findByText("Registro de hoje salvo")).toBeInTheDocument();
     expect(lerPendentes("ana")).toEqual([]);
     expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
+  });
+});
+
+function mudarVisibilidade(estado: DocumentVisibilityState) {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(estado);
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+describe("virada do dia com a tela aberta (decisão S2)", () => {
+  const DEPOIS_DA_MEIA_NOITE = new Date("2026-12-08T03:01:00Z");
+  const AVISO = "O dia virou. O registro de 07/12 não foi enviado.";
+
+  it("registrar depois da meia-noite não envia e abre o dia novo com o aviso", async () => {
+    const { chamadas, usuario } = abrirRegistro();
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Bom");
+
+    vi.setSystemTime(DEPOIS_DA_MEIA_NOITE);
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(await screen.findByText(AVISO)).toBeInTheDocument();
+    expect(await screen.findByText("Como você está hoje, 08/12?")).toBeInTheDocument();
+    expect(await screen.findByText("0 de 14 respondidas")).toBeInTheDocument();
+    expect(gravacoes(chamadas)).toEqual([]);
+    expect(lerPendentes("ana")).toEqual([]);
+  });
+
+  it("editar o registro de ontem depois da meia-noite não altera nada", async () => {
+    const { chamadas, usuario } = abrirRegistro({ existentes: [registro(130, 2)] });
+    await screen.findByText("14 de 14 respondidas");
+    await usuario.click(within(secao("Sono e descanso")).getByRole("radio", { name: "Muito bom" }));
+
+    vi.setSystemTime(DEPOIS_DA_MEIA_NOITE);
+    await usuario.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText(AVISO)).toBeInTheDocument();
+    expect(await screen.findByText("0 de 14 respondidas")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Registrar" })).toBeInTheDocument();
+    expect(gravacoes(chamadas)).toEqual([]);
+  });
+
+  it("ao voltar para a tela no dia seguinte, troca o dia e avisa do que não foi enviado", async () => {
+    const { chamadas, usuario } = abrirRegistro();
+    await screen.findByText("0 de 14 respondidas");
+    await usuario.click(within(secao("Autoconhecimento")).getByRole("radio", { name: "Bom" }));
+
+    vi.setSystemTime(DEPOIS_DA_MEIA_NOITE);
+    mudarVisibilidade("visible");
+
+    expect(await screen.findByText(AVISO)).toBeInTheDocument();
+    expect(await screen.findByText("Como você está hoje, 08/12?")).toBeInTheDocument();
+    expect(gravacoes(chamadas)).toEqual([]);
+  });
+
+  it("ao voltar para a tela sem nada por enviar, troca o dia sem aviso", async () => {
+    abrirRegistro({ existentes: [registro(130, 2)] });
+    await screen.findByText("14 de 14 respondidas");
+
+    vi.setSystemTime(DEPOIS_DA_MEIA_NOITE);
+    mudarVisibilidade("visible");
+
+    expect(await screen.findByText("Como você está hoje, 08/12?")).toBeInTheDocument();
+    expect(await screen.findByText("0 de 14 respondidas")).toBeInTheDocument();
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+  });
+
+  it("às 23h59 do mesmo dia, registra normalmente", async () => {
+    const { chamadas, usuario } = abrirRegistro();
+    await screen.findByText("0 de 14 respondidas");
+    await darNotas(usuario, "Bom");
+
+    vi.setSystemTime(new Date("2026-12-08T02:59:00Z"));
+    await usuario.click(screen.getByRole("button", { name: "Registrar" }));
+
+    expect(await screen.findByText("Registro de hoje salvo")).toBeInTheDocument();
+    expect(gravacoes(chamadas)).toEqual([
+      {
+        metodo: "POST",
+        caminho: CAMINHO,
+        corpo: { ...notasCom(4), dataPreenchimento: HOJE },
+      },
+    ]);
   });
 });
