@@ -126,6 +126,15 @@ function FormularioDoDia({
     setNotas((atuais) => ({ ...atuais, [campo]: nota }));
   }
 
+  function desmarcar(campo: CampoDaSecao) {
+    aoMudar();
+    setNotas((atuais) => {
+      const novas = { ...atuais };
+      delete novas[campo];
+      return novas;
+    });
+  }
+
   function mudarAnotacao(valor: string) {
     aoMudar();
     setAnotacao(valor);
@@ -193,6 +202,7 @@ function FormularioDoDia({
             secao={secao}
             nota={notas[secao.campo]}
             aoEscolher={(nota) => escolher(secao.campo, nota)}
+            aoDesmarcar={() => desmarcar(secao.campo)}
             aoPular={ehObrigatoria(secao) ? undefined : () => escolher(secao.campo, null)}
             semNota={
               mostrarFaltas && ehObrigatoria(secao) && typeof notas[secao.campo] !== "number"

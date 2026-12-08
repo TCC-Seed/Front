@@ -15,18 +15,20 @@ function desenhar({
 }: { nota?: Nota | null; semNota?: boolean; opcional?: boolean } = {}) {
   const aoEscolher = vi.fn<(nota: Nota) => void>();
   const aoPular = vi.fn<() => void>();
+  const aoDesmarcar = vi.fn<() => void>();
   const ref = createRef<HTMLInputElement>();
   const tela = render(
     <SecaoDoRegistro
       secao={SONO}
       nota={nota}
       aoEscolher={aoEscolher}
+      aoDesmarcar={aoDesmarcar}
       aoPular={opcional ? aoPular : undefined}
       semNota={semNota}
       ref={ref}
     />,
   );
-  return { aoEscolher, aoPular, ref, ...tela };
+  return { aoEscolher, aoPular, aoDesmarcar, ref, ...tela };
 }
 
 describe("SecaoDoRegistro", () => {
@@ -72,6 +74,27 @@ describe("SecaoDoRegistro", () => {
       .getAllByRole("radio")
       .filter((radio) => (radio as HTMLInputElement).checked);
     expect(marcadas.map((radio) => radio.getAttribute("aria-label"))).toEqual(["Ruim"]);
+  });
+
+  it("tocar de novo na carinha marcada desmarca a seção", async () => {
+    const { aoEscolher, aoDesmarcar } = desenhar({ nota: 4 });
+    await userEvent.click(screen.getByRole("radio", { name: "Bom" }));
+    expect(aoDesmarcar).toHaveBeenCalledTimes(1);
+    expect(aoEscolher).not.toHaveBeenCalled();
+  });
+
+  it("tocar noutra carinha troca a nota sem desmarcar", async () => {
+    const { aoEscolher, aoDesmarcar } = desenhar({ nota: 4 });
+    await userEvent.click(screen.getByRole("radio", { name: "Muito bom" }));
+    expect(aoEscolher).toHaveBeenCalledWith(5);
+    expect(aoDesmarcar).not.toHaveBeenCalled();
+  });
+
+  it("a seta não desmarca", async () => {
+    const { aoDesmarcar } = desenhar({ nota: 4 });
+    screen.getByRole("radio", { name: "Bom" }).focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(aoDesmarcar).not.toHaveBeenCalled();
   });
 
   it("a seta para a direita passa para a nota seguinte", async () => {

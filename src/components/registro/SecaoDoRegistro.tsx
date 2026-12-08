@@ -10,6 +10,7 @@ type PropsDaSecao = {
   secao: Secao;
   nota: Nota | null | undefined;
   aoEscolher: (nota: Nota) => void;
+  aoDesmarcar?: () => void;
   aoPular?: () => void;
   semNota: boolean;
   ref?: Ref<HTMLInputElement>;
@@ -19,6 +20,7 @@ export default function SecaoDoRegistro({
   secao,
   nota,
   aoEscolher,
+  aoDesmarcar,
   aoPular,
   semNota,
   ref,
@@ -50,6 +52,9 @@ export default function SecaoDoRegistro({
               aria-label={descricao.nome}
               checked={nota === descricao.valor}
               onChange={() => aoEscolher(descricao.valor)}
+              onClick={() => {
+                if (nota === descricao.valor) aoDesmarcar?.();
+              }}
               className="peer sr-only"
             />
             <CarinhaDaNota
