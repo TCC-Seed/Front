@@ -3,12 +3,13 @@ import { http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
-import { registroDoDiaVazio, servidor } from "@/test/servidor";
+import { painelVazio, registroDoDiaVazio, servidor } from "@/test/servidor";
 
 function logadoComo(papel: "estudante" | "funcionario") {
   servidor.use(
     http.get(`/api-seed/${papel}`, () => HttpResponse.json({ username: "pessoa" })),
     registroDoDiaVazio,
+    ...painelVazio,
     http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
   );
 }
@@ -37,7 +38,6 @@ describe("rotas", () => {
     ["/app/estudante/faq", "FAQ", "PLUS01"],
     ["/app/estudante/calendario", "Calendário", "US20"],
     ["/app/estudante/feed", "Feed", "US24"],
-    ["/app/funcionario/painel", "Painel", "US6"],
     ["/app/funcionario/formularios", "Formulários", "US9/US10"],
     ["/app/funcionario/feed", "Feed", "US21–US23"],
     ["/app/funcionario/eventos", "Eventos", "US17–US19"],
@@ -53,6 +53,12 @@ describe("rotas", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Registro diário" }),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Em construção/)).not.toBeInTheDocument();
+  });
+
+  it("o endereço do painel abre o painel do funcionário, sem o em construção", async () => {
+    abrir("/app/funcionario/painel");
+    expect(await screen.findByRole("heading", { level: 1, name: "Painel" })).toBeInTheDocument();
     expect(screen.queryByText(/Em construção/)).not.toBeInTheDocument();
   });
 
