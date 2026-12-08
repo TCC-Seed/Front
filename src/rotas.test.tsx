@@ -3,12 +3,13 @@ import { http, HttpResponse } from "msw";
 import { createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
-import { registroDoDiaVazio, servidor } from "@/test/servidor";
+import { painelVazio, registroDoDiaVazio, servidor } from "@/test/servidor";
 
 function logadoComo(papel: "estudante" | "funcionario") {
   servidor.use(
     http.get(`/api-seed/${papel}`, () => HttpResponse.json({ username: "pessoa" })),
     registroDoDiaVazio,
+    ...painelVazio,
     http.get("/api-seed/*", () => new HttpResponse(null, { status: 401 })),
   );
 }

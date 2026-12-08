@@ -10,4 +10,12 @@ export const registroDoDiaVazio = http.get("/api-seed/estudante/formularios-base
   HttpResponse.json({ content: [], totalElements: 0 }),
 );
 
+const paginaVazia = () =>
+  HttpResponse.json({ content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 });
+
+export const painelVazio = [
+  http.get("/api-seed/funcionario/formularios-base/respostas", paginaVazia),
+  http.get("/api-seed/funcionario/formularios-base/respostas/anotacoes", paginaVazia),
+];
+
 export const servidor = setupServer(buscaDoTokenDeCsrf, registroDoDiaVazio);
