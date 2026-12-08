@@ -16,11 +16,13 @@ import ContaPage from "@/pages/ContaPage";
 import EntrarPage from "@/pages/EntrarPage";
 import LandingPage from "@/pages/LandingPage";
 import NaoEncontradaPage from "@/pages/NaoEncontradaPage";
+import PainelPage from "@/pages/PainelPage";
 import PrivacidadePage from "@/pages/PrivacidadePage";
 import RegistroPage from "@/pages/RegistroPage";
 
 const TELAS_PRONTAS: Readonly<Record<string, ReactElement>> = {
   registro: <RegistroPage />,
+  painel: <PainelPage />,
 };
 
 function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {

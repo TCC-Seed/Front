@@ -1,0 +1,38 @@
+import { formatarDiaEMes } from "@/lib/datas/brasilia";
+import { formatarMedia, type PontoDaEvolucao } from "./resumo";
+
+function temMedia(ponto: PontoDaEvolucao | undefined): boolean {
+  return ponto !== undefined && ponto.media !== null;
+}
+
+export function trechosDaLinha(pontos: readonly PontoDaEvolucao[]): number[][] {
+  const trechos: number[][] = [];
+  let atual: number[] = [];
+  pontos.forEach((ponto, indice) => {
+    if (temMedia(ponto)) {
+      atual.push(indice);
+      return;
+    }
+    if (atual.length > 0) trechos.push(atual);
+    atual = [];
+  });
+  if (atual.length > 0) trechos.push(atual);
+  return trechos;
+}
+
+export function pontosIsolados(pontos: readonly PontoDaEvolucao[]): number[] {
+  return trechosDaLinha(pontos).flatMap((trecho) => (trecho.length === 1 ? trecho : []));
+}
+
+function descrever({ data, media }: PontoDaEvolucao): string {
+  return `${formatarMedia(media ?? 0)} em ${formatarDiaEMes(data)}`;
+}
+
+export function resumoDoGrafico(pontos: readonly PontoDaEvolucao[]): string {
+  const comMedia = pontos.filter(temMedia);
+  const primeiro = comMedia[0];
+  const ultimo = comMedia.at(-1);
+  if (!primeiro || !ultimo) return "Sem média do bem-estar geral no período";
+  if (primeiro === ultimo) return `Média do bem-estar geral de ${descrever(primeiro)}`;
+  return `Média do bem-estar geral de ${descrever(primeiro)} a ${descrever(ultimo)}`;
+}
