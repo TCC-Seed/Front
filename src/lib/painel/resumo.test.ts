@@ -6,6 +6,7 @@ import {
   codigoCurto,
   formatarMedia,
   nomeDaMedia,
+  ordenarPorAtencao,
   resumirPainel,
   type RespostaDoPainel,
 } from "./resumo";
@@ -78,10 +79,31 @@ describe("resumirPainel", () => {
     expect(secao(resumo, "secaoLazer")).toMatchObject({ media: null, comNota: 0 });
   });
 
-  it("segue a ordem do registro, com o Bem-estar geral primeiro", () => {
+  it("sem notas, mantém a ordem do registro, com o Bem-estar geral primeiro", () => {
     const resumo = resumirPainel([], PERIODO);
     expect(resumo.porSecao.map(({ campo }) => campo)).toEqual(SECOES.map(({ campo }) => campo));
     expect(resumo.porSecao[0]).toMatchObject({ campo: "secaoBemEstar", rotulo: "Bem-estar geral" });
+  });
+
+  it("põe o Bem-estar geral primeiro e as outras seções da pior média para a melhor", () => {
+    const resumo = resumirPainel(
+      [
+        resposta(TOKEN_A, "2026-12-08", {
+          secaoBemEstar: 5,
+          secaoSono: 1,
+          secaoHidratacao: 4,
+          secaoMental: 2,
+        }),
+      ],
+      PERIODO,
+    );
+    expect(resumo.porSecao.slice(0, 4).map(({ campo }) => campo)).toEqual([
+      "secaoBemEstar",
+      "secaoSono",
+      "secaoMental",
+      "secaoHidratacao",
+    ]);
+    expect(resumo.porSecao.at(-1)?.media).toBeNull();
   });
 
   it("calcula a média diária do Bem-estar geral, sem inventar dia vazio", () => {
@@ -94,16 +116,62 @@ describe("resumirPainel", () => {
       ],
       PERIODO,
     );
+    expect(resumo.agrupamento).toBe("dia");
     expect(resumo.evolucao).toEqual([
-      { data: "2026-12-06", media: 3.5, registros: 2 },
-      { data: "2026-12-07", media: null, registros: 0 },
-      { data: "2026-12-08", media: 4, registros: 1 },
+      { data: "2026-12-06", fim: "2026-12-06", media: 3.5, registros: 2 },
+      { data: "2026-12-07", fim: "2026-12-07", media: null, registros: 0 },
+      { data: "2026-12-08", fim: "2026-12-08", media: 4, registros: 1 },
     ]);
+  });
+
+  it("em 100 dias, junta a média do Bem-estar geral por semana, terminando hoje", () => {
+    const resumo = resumirPainel(
+      [
+        resposta(TOKEN_A, "2026-12-02", { secaoBemEstar: 2 }),
+        resposta(TOKEN_B, "2026-12-08", { secaoBemEstar: 5 }),
+        resposta(TOKEN_C, "2026-12-01", { secaoBemEstar: 1 }),
+      ],
+      { dataInicio: "2026-08-31", dataFim: "2026-12-08" },
+    );
+    expect(resumo.agrupamento).toBe("semana");
+    expect(resumo.evolucao).toHaveLength(15);
+    expect(resumo.evolucao.at(-1)).toEqual({
+      data: "2026-12-02",
+      fim: "2026-12-08",
+      media: 3.5,
+      registros: 2,
+    });
+    expect(resumo.evolucao.at(-2)).toMatchObject({
+      data: "2026-11-25",
+      fim: "2026-12-01",
+      media: 1,
+    });
   });
 
   it("ignora resposta fora do período na evolução", () => {
     const resumo = resumirPainel([resposta(TOKEN_A, "2026-12-01", { secaoBemEstar: 5 })], PERIODO);
     expect(resumo.evolucao.every(({ media }) => media === null)).toBe(true);
+  });
+});
+
+function mediaDaSecao(campo: CampoDaSecao, media: number | null) {
+  return { campo, rotulo: campo, media, comNota: media === null ? 0 : 1 };
+}
+
+describe("ordenarPorAtencao", () => {
+  it("empata pela média mostrada e mantém a ordem do registro no empate", () => {
+    const ordenadas = ordenarPorAtencao([
+      mediaDaSecao("secaoSono", 3.04),
+      mediaDaSecao("secaoLazer", null),
+      mediaDaSecao("secaoHidratacao", 2.96),
+      mediaDaSecao("secaoMental", 2.5),
+    ]);
+    expect(ordenadas.map(({ campo }) => campo)).toEqual([
+      "secaoMental",
+      "secaoSono",
+      "secaoHidratacao",
+      "secaoLazer",
+    ]);
   });
 });
 

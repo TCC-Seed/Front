@@ -3,6 +3,7 @@ import { NOTAS } from "@/lib/registro/notas";
 import { ehObrigatoria, type Secao } from "@/lib/registro/secoes";
 import type { Nota } from "@/lib/registro/tipos";
 import CarinhaDaNota from "./CarinhaDaNota";
+import ExplicacaoDaSecao from "./ExplicacaoDaSecao";
 
 export const MENSAGEM_SECAO_SEM_NOTA = "Dê uma nota para esta seção.";
 
@@ -27,19 +28,24 @@ export default function SecaoDoRegistro({
 }: PropsDaSecao) {
   const id = useId();
   const idDoErro = `${id}-erro`;
+  const idDoNome = `${id}-nome`;
   const pulada = nota === null;
   return (
     <fieldset
+      aria-labelledby={idDoNome}
       aria-invalid={semNota || undefined}
       aria-describedby={semNota ? idDoErro : undefined}
-      className="rounded-2xl border-2 border-transparent px-3 py-3 aria-invalid:border-red-700"
+      className="relative rounded-2xl border-2 border-transparent px-3 py-3 aria-invalid:border-red-700"
     >
       <legend className="px-1 font-titulo text-lg font-semibold">
-        {secao.rotulo}
-        {ehObrigatoria(secao) && " "}
-        {ehObrigatoria(secao) && (
-          <span className="font-texto text-sm font-normal text-gray-700">(obrigatória)</span>
-        )}
+        <span id={idDoNome}>
+          {secao.rotulo}
+          {ehObrigatoria(secao) && " "}
+          {ehObrigatoria(secao) && (
+            <span className="font-texto text-sm font-normal text-gray-700">(obrigatória)</span>
+          )}
+        </span>
+        {secao.descricao && <ExplicacaoDaSecao rotulo={secao.rotulo} descricao={secao.descricao} />}
       </legend>
       <div className="mt-1 flex justify-between gap-1">
         {NOTAS.map((descricao, indice) => (

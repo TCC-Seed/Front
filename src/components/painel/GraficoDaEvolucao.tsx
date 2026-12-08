@@ -1,11 +1,33 @@
 import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { formatarDiaEMes } from "@/lib/datas/brasilia";
-import { pontosIsolados, resumoDoGrafico, trechosDaLinha } from "@/lib/painel/grafico";
+import {
+  intervaloDoPonto,
+  pontosIsolados,
+  resumoDoGrafico,
+  trechosDaLinha,
+} from "@/lib/painel/grafico";
+import type { Agrupamento } from "@/lib/painel/periodo";
 import { formatarMedia, nomeDaMedia, type PontoDaEvolucao } from "@/lib/painel/resumo";
 
 type Props = {
   pontos: readonly PontoDaEvolucao[];
+  agrupamento: Agrupamento;
 };
+
+const TEXTOS = {
+  dia: {
+    titulo: "Bem-estar geral por dia",
+    dica: "Toque no gráfico para ver cada dia.",
+    escolha: "Escolha um dia do gráfico do bem-estar geral",
+    coluna: "Dia",
+  },
+  semana: {
+    titulo: "Bem-estar geral por semana",
+    dica: "Toque no gráfico para ver cada semana.",
+    escolha: "Escolha uma semana do gráfico do bem-estar geral",
+    coluna: "Semana",
+  },
+} as const;
 
 const LARGURA = 320;
 const ALTURA = 168;
@@ -26,13 +48,15 @@ function posicaoY(media: number): number {
   return MARGEM.topo + ((5 - media) / 4) * altura;
 }
 
-function descreverDia({ data, media, registros }: PontoDaEvolucao): string {
-  if (media === null) return `${formatarDiaEMes(data)} · sem registro`;
+function descreverPonto(ponto: PontoDaEvolucao): string {
+  const { media, registros } = ponto;
+  if (media === null) return `${intervaloDoPonto(ponto)} · sem registro`;
   const quantos = registros === 1 ? "1 registro" : `${registros} registros`;
-  return `${formatarDiaEMes(data)} · ${formatarMedia(media)} · ${nomeDaMedia(media)} · ${quantos}`;
+  return `${intervaloDoPonto(ponto)} · ${formatarMedia(media)} · ${nomeDaMedia(media)} · ${quantos}`;
 }
 
-export default function GraficoDaEvolucao({ pontos }: Props) {
+export default function GraficoDaEvolucao({ pontos, agrupamento }: Props) {
+  const textos = TEXTOS[agrupamento];
   const idDoTitulo = useId();
   const [escolhido, setEscolhido] = useState<number | null>(null);
   const total = pontos.length;
@@ -69,15 +93,15 @@ export default function GraficoDaEvolucao({ pontos }: Props) {
 
   const primeiro = pontos[0];
   const ultimo = pontos.at(-1);
-  const diasComMedia = pontos.filter(({ media }) => media !== null);
+  const pontosComMedia = pontos.filter(({ media }) => media !== null);
 
   return (
     <section aria-labelledby={idDoTitulo} className="flex flex-col gap-2">
       <h2 id={idDoTitulo} className="font-titulo text-xl font-bold">
-        Bem-estar geral por dia
+        {textos.titulo}
       </h2>
       <output aria-live="polite" className="min-h-6 text-sm">
-        {pontoEscolhido ? descreverDia(pontoEscolhido) : "Toque no gráfico para ver cada dia."}
+        {pontoEscolhido ? descreverPonto(pontoEscolhido) : textos.dica}
       </output>
       <div
         onPointerDown={escolherPeloPonteiro}
@@ -132,7 +156,7 @@ export default function GraficoDaEvolucao({ pontos }: Props) {
               fill={COR_DO_TEXTO}
               textAnchor="end"
             >
-              {formatarDiaEMes(ultimo.data)}
+              {formatarDiaEMes(ultimo.fim)}
             </text>
           )}
           {trechosDaLinha(pontos).map((trecho) => (
@@ -191,44 +215,44 @@ export default function GraficoDaEvolucao({ pontos }: Props) {
           max={Math.max(total - 1, 0)}
           step={1}
           value={escolhido ?? Math.max(total - 1, 0)}
-          aria-label="Escolha um dia do gráfico do bem-estar geral"
-          aria-valuetext={descreverDia(
-            pontos[escolhido ?? total - 1] ?? { data: "", media: null, registros: 0 },
+          aria-label={textos.escolha}
+          aria-valuetext={descreverPonto(
+            pontos[escolhido ?? total - 1] ?? { data: "", fim: "", media: null, registros: 0 },
           )}
           onChange={(evento) => setEscolhido(Number(evento.target.value))}
           onKeyDown={aoTeclar}
           className="sr-only"
         />
       </div>
-      <details className="text-sm">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold">
-          Ver os dados por dia
-        </summary>
-        <table className="w-full text-left">
-          <thead>
-            <tr>
-              <th scope="col" className="py-1">
-                Dia
-              </th>
-              <th scope="col" className="py-1">
-                Média
-              </th>
-              <th scope="col" className="py-1">
-                Registros
-              </th>
+      <table className={agrupamento === "semana" ? "w-full text-left text-sm" : "sr-only"}>
+        <caption className="sr-only">{textos.titulo}</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="py-1">
+              {textos.coluna}
+            </th>
+            <th scope="col" className="py-1">
+              Média
+            </th>
+            <th scope="col" className="py-1 text-right">
+              Registros
+            </th>
+          </tr>
+        </thead>
+        <tbody className="tabular-nums">
+          {pontosComMedia.map((ponto) => (
+            <tr key={ponto.data} className="border-t border-tinta/10">
+              <td className="py-2">{intervaloDoPonto(ponto)}</td>
+              <td className="py-2">
+                {ponto.media === null
+                  ? "—"
+                  : `${formatarMedia(ponto.media)} · ${nomeDaMedia(ponto.media)}`}
+              </td>
+              <td className="py-2 text-right">{ponto.registros}</td>
             </tr>
-          </thead>
-          <tbody className="tabular-nums">
-            {diasComMedia.map(({ data, media, registros }) => (
-              <tr key={data} className="border-t border-tinta/10">
-                <td className="py-1">{formatarDiaEMes(data)}</td>
-                <td className="py-1">{media === null ? "—" : formatarMedia(media)}</td>
-                <td className="py-1">{registros}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

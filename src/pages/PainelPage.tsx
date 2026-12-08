@@ -51,7 +51,9 @@ function ConteudoDoPainel({ dados, periodo }: { dados: DadosDoPainel; periodo: P
       {resumo.suficiente ? (
         <>
           <MediasPorSecao secoes={resumo.porSecao} />
-          <GraficoDaEvolucao pontos={resumo.evolucao} />
+          {resumo.evolucao.length > 1 && (
+            <GraficoDaEvolucao pontos={resumo.evolucao} agrupamento={resumo.agrupamento} />
+          )}
         </>
       ) : (
         <p className="rounded-2xl bg-humor-3/40 px-4 py-3">{POUCOS_ESTUDANTES}</p>
