@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SECOES } from "./secoes";
-import type { Nota, NotasCompletas, Pendente } from "./tipos";
+import type { Nota, Notas, Pendente } from "./tipos";
 import {
   EVENTO_DOS_PENDENTES,
   apagarPendente,
@@ -10,8 +10,12 @@ import {
   lerPendentes,
 } from "./pendentes";
 
-function notasCom(nota: Nota): NotasCompletas {
-  return Object.fromEntries(SECOES.map(({ campo }) => [campo, nota])) as NotasCompletas;
+function notasCom(nota: Nota): Notas {
+  return Object.fromEntries(SECOES.map(({ campo }) => [campo, nota]));
+}
+
+function semNotaAlemDe(notas: Notas): Notas {
+  return { ...Object.fromEntries(SECOES.map(({ campo }) => [campo, null])), ...notas };
 }
 
 function pendente(data: string, nota: Nota = 3, anotacao = ""): Pendente {
@@ -74,7 +78,6 @@ describe("pendentes do registro", () => {
   });
 
   it("descarta as entradas inválidas e mantém as boas", () => {
-    const { secaoSono: _semSono, ...treze } = notasCom(3);
     localStorage.setItem(
       chaveDosPendentes("ana"),
       JSON.stringify({
@@ -82,12 +85,40 @@ describe("pendentes do registro", () => {
         "2026-12-06": { notas: { ...notasCom(3), secaoSono: 6 }, anotacao: "" },
         "2026-12-05": { notas: { ...notasCom(3), secaoSono: 0 }, anotacao: "" },
         "2026-12-04": { notas: { ...notasCom(3), secaoSono: 2.5 }, anotacao: "" },
-        "2026-12-03": { notas: treze, anotacao: "" },
+        "2026-12-03": { notas: { ...notasCom(3), secaoSono: "4" }, anotacao: "" },
+        "2026-12-01": { notas: "4", anotacao: "" },
         "2026-12-02": { notas: notasCom(3), anotacao: 7 },
         "07/12": { notas: notasCom(3), anotacao: "" },
       }),
     );
     expect(lerPendentes("ana")).toEqual([pendente("2026-12-07", 4)]);
+  });
+
+  it("aceita seção pulada (null) e não tocada (ausente), e devolve as 15 com null", () => {
+    localStorage.setItem(
+      chaveDosPendentes("ana"),
+      JSON.stringify({
+        "2026-12-08": { notas: { secaoBemEstar: 4, secaoSono: null, secaoLazer: 2 }, anotacao: "" },
+      }),
+    );
+    expect(lerPendentes("ana")).toEqual([
+      {
+        data: "2026-12-08",
+        notas: semNotaAlemDe({ secaoBemEstar: 4, secaoLazer: 2 }),
+        anotacao: "",
+      },
+    ]);
+  });
+
+  it("aceita o pendente de antes do Bem-estar geral (14 notas), com ele null", () => {
+    const { secaoBemEstar: _semBemEstar, ...quatorze } = notasCom(3);
+    localStorage.setItem(
+      chaveDosPendentes("ana"),
+      JSON.stringify({ "2026-12-08": { notas: quatorze, anotacao: "Antigo" } }),
+    );
+    expect(lerPendentes("ana")).toEqual([
+      { data: "2026-12-08", notas: { ...notasCom(3), secaoBemEstar: null }, anotacao: "Antigo" },
+    ]);
   });
 
   it("ignora o valor guardado que não é objeto", () => {

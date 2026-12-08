@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
 import { chaveDosPendentes, gravarPendente, lerPendentes } from "@/lib/registro/pendentes";
 import { SECOES } from "@/lib/registro/secoes";
-import type { NotasCompletas } from "@/lib/registro/tipos";
+import type { Notas } from "@/lib/registro/tipos";
 import { CHAVE_DA_PISTA } from "@/lib/sessao/pista";
 import { servidor } from "@/test/servidor";
 
@@ -239,7 +239,7 @@ describe("quando não dá para sair", () => {
 });
 
 describe("sair com registro aguardando envio (RF-18)", () => {
-  const notas = Object.fromEntries(SECOES.map(({ campo }) => [campo, 3])) as NotasCompletas;
+  const notas = Object.fromEntries(SECOES.map(({ campo }) => [campo, 3])) as Notas;
   const AVISO_DO_PENDENTE =
     "Você tem um registro aguardando envio. Se sair agora, ele será apagado deste aparelho.";
   const TEXTO_DE_SEMPRE = "Para voltar ao Seed, você vai entrar de novo.";

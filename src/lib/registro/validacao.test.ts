@@ -1,59 +1,69 @@
 import { describe, expect, it } from "vitest";
 import { SECOES } from "./secoes";
-import type { CampoDaSecao, Nota, Notas } from "./tipos";
+import type { Nota, Notas } from "./tipos";
 import {
+  MENSAGEM_NOTAS_FALTANDO,
   contarRespondidas,
   montarPedido,
-  primeiraSecaoSemNota,
-  temTodasAsNotas,
+  primeiraObrigatoriaSemNota,
 } from "./validacao";
 
 function notasAte(quantidade: number, nota: Nota = 3): Notas {
   return Object.fromEntries(SECOES.slice(0, quantidade).map(({ campo }) => [campo, nota]));
 }
 
-function semACampo(campo: CampoDaSecao): Notas {
-  const notas = notasAte(14);
-  delete notas[campo];
-  return notas;
-}
-
-const COMPLETAS = notasAte(14) as Record<CampoDaSecao, Nota>;
+const COMPLETAS = notasAte(15);
+const SO_O_BEM_ESTAR: Notas = { secaoBemEstar: 4 };
 
 describe("contarRespondidas", () => {
-  it.each([0, 1, 13, 14])("conta %i notas", (quantidade) => {
+  it.each([0, 1, 14, 15])("conta %i notas", (quantidade) => {
     expect(contarRespondidas(notasAte(quantidade))).toBe(quantidade);
   });
-});
 
-describe("primeiraSecaoSemNota", () => {
-  it("aponta a que faltou, na ordem da tela", () => {
-    expect(primeiraSecaoSemNota(semACampo("secaoAcademia"))).toBe("secaoAcademia");
-  });
-
-  it("sem nenhuma nota, aponta a primeira", () => {
-    expect(primeiraSecaoSemNota({})).toBe("secaoAutoconhecimento");
-  });
-
-  it("com as 14, não aponta nenhuma", () => {
-    expect(primeiraSecaoSemNota(COMPLETAS)).toBeNull();
+  it("seção pulada não conta", () => {
+    expect(contarRespondidas({ secaoBemEstar: 5, secaoSono: null, secaoLazer: null })).toBe(1);
   });
 });
 
-describe("temTodasAsNotas", () => {
-  it.each([
-    [0, false],
-    [13, false],
-    [14, true],
-  ])("com %i notas é %s", (quantidade, esperado) => {
-    expect(temTodasAsNotas(notasAte(quantidade))).toBe(esperado);
+describe("primeiraObrigatoriaSemNota", () => {
+  it("sem nenhuma nota, aponta o Bem-estar geral", () => {
+    expect(primeiraObrigatoriaSemNota({})).toBe("secaoBemEstar");
+  });
+
+  it("com as outras 14 e sem o Bem-estar geral, aponta o Bem-estar geral", () => {
+    const { secaoBemEstar: _semBemEstar, ...outras } = COMPLETAS;
+    expect(primeiraObrigatoriaSemNota(outras)).toBe("secaoBemEstar");
+  });
+
+  it("com o Bem-estar geral pulado, aponta o Bem-estar geral", () => {
+    expect(primeiraObrigatoriaSemNota({ secaoBemEstar: null })).toBe("secaoBemEstar");
+  });
+
+  it("só com o Bem-estar geral, não aponta nenhuma", () => {
+    expect(primeiraObrigatoriaSemNota(SO_O_BEM_ESTAR)).toBeNull();
+  });
+
+  it("com as 15, não aponta nenhuma", () => {
+    expect(primeiraObrigatoriaSemNota(COMPLETAS)).toBeNull();
+  });
+});
+
+describe("MENSAGEM_NOTAS_FALTANDO", () => {
+  it("pede a nota do Bem-estar geral", () => {
+    expect(MENSAGEM_NOTAS_FALTANDO).toBe("Dê uma nota para o Bem-estar geral.");
   });
 });
 
 describe("montarPedido", () => {
-  it("leva as 14 notas", () => {
+  it("leva as 15 notas", () => {
     const pedido = montarPedido(COMPLETAS, "");
     for (const { campo } of SECOES) expect(pedido[campo]).toBe(3);
+  });
+
+  it("leva null nas seções sem nota, puladas ou não tocadas", () => {
+    const pedido = montarPedido({ ...SO_O_BEM_ESTAR, secaoSono: null }, "");
+    expect(pedido.secaoBemEstar).toBe(4);
+    for (const { campo } of SECOES.slice(1)) expect(pedido[campo]).toBeNull();
   });
 
   it.each(["", "   ", "\n\t"])("anotação vazia (%j) vai sem a chave", (anotacao) => {

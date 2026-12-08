@@ -2,14 +2,14 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { servidor } from "@/test/servidor";
 import { SECOES } from "@/lib/registro/secoes";
-import type { NotasCompletas, RegistroDiario } from "@/lib/registro/tipos";
+import type { NotasDoRegistro, RegistroDiario } from "@/lib/registro/tipos";
 import { ErroApi, ErroDeRede } from "./erros";
 import { buscarRegistroDoDia, salvarRegistroDoDia } from "./registro";
 
 const CAMINHO = "/api-seed/estudante/formularios-base/respostas";
 const DATA = "2026-12-07";
 
-const notas = Object.fromEntries(SECOES.map(({ campo }) => [campo, 4])) as NotasCompletas;
+const notas = Object.fromEntries(SECOES.map(({ campo }) => [campo, 4])) as NotasDoRegistro;
 
 function registro(id: number, data = DATA): RegistroDiario {
   return { ...notas, id, dataPreenchimento: data };

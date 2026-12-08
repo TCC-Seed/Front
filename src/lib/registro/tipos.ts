@@ -1,4 +1,5 @@
 export type CampoDaSecao =
+  | "secaoBemEstar"
   | "secaoMental"
   | "secaoSono"
   | "secaoAlimentacao"
@@ -16,16 +17,16 @@ export type CampoDaSecao =
 
 export type Nota = 1 | 2 | 3 | 4 | 5;
 
-export type Notas = Partial<Record<CampoDaSecao, Nota>>;
+export type Notas = Partial<Record<CampoDaSecao, Nota | null>>;
 
-export type NotasCompletas = Record<CampoDaSecao, Nota>;
+export type NotasDoRegistro = Record<CampoDaSecao, Nota | null>;
 
-export type RegistroDiarioPedido = NotasCompletas & {
+export type RegistroDiarioPedido = NotasDoRegistro & {
   anotacao?: string;
   dataPreenchimento?: string;
 };
 
-export type RegistroDiario = NotasCompletas & {
+export type RegistroDiario = NotasDoRegistro & {
   id: number;
   dataPreenchimento: string;
   anotacao?: string;
@@ -38,6 +39,6 @@ export type PaginaDeRegistros = {
 
 export type Pendente = {
   data: string;
-  notas: NotasCompletas;
+  notas: Notas;
   anotacao: string;
 };

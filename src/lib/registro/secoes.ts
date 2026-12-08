@@ -1,8 +1,9 @@
 import type { CampoDaSecao } from "./tipos";
 
-export type Secao = { campo: CampoDaSecao; rotulo: string };
+export type Secao = { campo: CampoDaSecao; rotulo: string; obrigatoria?: true };
 
 export const SECOES = [
+  { campo: "secaoBemEstar", rotulo: "Bem-estar geral", obrigatoria: true },
   { campo: "secaoAutoconhecimento", rotulo: "Autoconhecimento" },
   { campo: "secaoHidratacao", rotulo: "Hidratação" },
   { campo: "secaoExercicios", rotulo: "Atividade física" },
@@ -18,3 +19,7 @@ export const SECOES = [
   { campo: "secaoAcess", rotulo: "Acessibilidade e inclusão" },
   { campo: "secaoTrabalho", rotulo: "Bem-estar profissional" },
 ] as const satisfies readonly Secao[];
+
+export function ehObrigatoria(secao: Secao): boolean {
+  return secao.obrigatoria === true;
+}

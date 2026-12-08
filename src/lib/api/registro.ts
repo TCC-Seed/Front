@@ -1,6 +1,6 @@
 import { montarPedido } from "@/lib/registro/validacao";
 import type {
-  NotasCompletas,
+  Notas,
   PaginaDeRegistros,
   RegistroDiario,
   RegistroDiarioPedido,
@@ -12,7 +12,7 @@ const CAMINHO_DOS_REGISTROS = "/estudante/formularios-base/respostas";
 
 export type RegistroDoDia = {
   data: string;
-  notas: NotasCompletas;
+  notas: Notas;
   anotacao: string;
 };
 

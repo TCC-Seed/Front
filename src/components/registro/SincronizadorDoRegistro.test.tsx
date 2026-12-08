@@ -6,14 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AppMontado, { criarApp } from "@/app/criarApp";
 import { gravarPendente, lerPendentes } from "@/lib/registro/pendentes";
 import { SECOES } from "@/lib/registro/secoes";
-import type { NotasCompletas, RegistroDiario } from "@/lib/registro/tipos";
+import type { NotasDoRegistro, RegistroDiario } from "@/lib/registro/tipos";
 import { servidor } from "@/test/servidor";
 
 const CAMINHO = "/api-seed/estudante/formularios-base/respostas";
 const HOJE = "2026-12-07";
 const ONTEM = "2026-12-06";
 
-const notas = Object.fromEntries(SECOES.map(({ campo }) => [campo, 4])) as NotasCompletas;
+const notas = Object.fromEntries(SECOES.map(({ campo }) => [campo, 4])) as NotasDoRegistro;
 
 type Chamada = { metodo: string; caminho: string; corpo: unknown };
 

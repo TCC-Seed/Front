@@ -1,12 +1,13 @@
 import { SECOES } from "./secoes";
-import type { NotasCompletas, Pendente } from "./tipos";
+import type { Notas, Pendente } from "./tipos";
+import { notasDoRegistro } from "./validacao";
 
 export const EVENTO_DOS_PENDENTES = "seed:registro-pendente";
 
 const PREFIXO_DA_CHAVE = "seed:registro-pendente:";
 const FORMATO_DA_DATA = /^\d{4}-\d{2}-\d{2}$/;
 
-type Guardados = Record<string, { notas: NotasCompletas; anotacao: string }>;
+type Guardados = Record<string, { notas: Notas; anotacao: string }>;
 
 export function chaveDosPendentes(username: string) {
   return PREFIXO_DA_CHAVE + username;
@@ -16,20 +17,19 @@ function ehNota(valor: unknown) {
   return Number.isInteger(valor) && (valor as number) >= 1 && (valor as number) <= 5;
 }
 
-function ehNotasCompletas(valor: unknown): valor is NotasCompletas {
+function ehNotas(valor: unknown): valor is Notas {
   if (typeof valor !== "object" || valor === null) return false;
   const notas = valor as Record<string, unknown>;
-  return SECOES.every(({ campo }) => ehNota(notas[campo]));
+  return SECOES.every(
+    ({ campo }) => notas[campo] === undefined || notas[campo] === null || ehNota(notas[campo]),
+  );
 }
 
 function paraPendente(data: string, valor: unknown): Pendente | null {
   if (!FORMATO_DA_DATA.test(data) || typeof valor !== "object" || valor === null) return null;
   const { notas, anotacao } = valor as Record<string, unknown>;
-  if (!ehNotasCompletas(notas) || typeof anotacao !== "string") return null;
-  const somenteAsSecoes = Object.fromEntries(
-    SECOES.map(({ campo }) => [campo, notas[campo]]),
-  ) as NotasCompletas;
-  return { data, notas: somenteAsSecoes, anotacao };
+  if (!ehNotas(notas) || typeof anotacao !== "string") return null;
+  return { data, notas: notasDoRegistro(notas), anotacao };
 }
 
 export function pendentesDoTexto(texto: string | null): Pendente[] {

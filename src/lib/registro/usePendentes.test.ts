@@ -1,11 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SECOES } from "./secoes";
-import type { NotasCompletas } from "./tipos";
+import type { Notas } from "./tipos";
 import { chaveDosPendentes, gravarPendente } from "./pendentes";
 import { usePendentes } from "./usePendentes";
 
-const notas = Object.fromEntries(SECOES.map(({ campo }) => [campo, 3])) as NotasCompletas;
+const notas = Object.fromEntries(SECOES.map(({ campo }) => [campo, 3])) as Notas;
 
 describe("usePendentes", () => {
   it("atualiza quando um pendente é gravado", () => {
