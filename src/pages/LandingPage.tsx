@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useLocation } from "react-router";
 import Nav from "@/components/Nav";
 import Hero from "@/components/Hero";
 import Stats from "@/components/Stats";
@@ -21,11 +22,48 @@ function useFontesDaLanding() {
   }, []);
 }
 
+function veioDaExclusao(estado: unknown) {
+  return (
+    typeof estado === "object" &&
+    estado !== null &&
+    (estado as { contaExcluida?: unknown }).contaExcluida === true
+  );
+}
+
+function FaixaDaContaExcluida() {
+  return (
+    <output
+      style={{
+        display: "block",
+        position: "fixed",
+        top: "76px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        zIndex: 40,
+        width: "min(28rem, calc(100% - 32px))",
+        padding: "12px 20px",
+        borderRadius: "12px",
+        border: "1px solid #4ade80",
+        background: "#161c24",
+        color: "#e8f0ea",
+        textAlign: "center",
+        fontFamily: "var(--font-body)",
+        fontWeight: 500,
+        boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
+      }}
+    >
+      Sua conta foi excluída.
+    </output>
+  );
+}
+
 export default function LandingPage() {
   useFontesDaLanding();
+  const { state } = useLocation();
   return (
     <div data-landing style={{ background: "#0d1117", minHeight: "100vh", color: "#e8f0ea" }}>
       <Nav />
+      {veioDaExclusao(state) && <FaixaDaContaExcluida />}
       <Hero />
       <Stats />
       <Problem />

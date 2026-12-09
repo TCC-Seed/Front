@@ -39,6 +39,24 @@ describe("LandingPage", () => {
     expect(folhas).toHaveLength(1);
   });
 
+  it("sem a conta excluída, não mostra a faixa", () => {
+    render(
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText("Sua conta foi excluída.")).not.toBeInTheDocument();
+  });
+
+  it("depois da exclusão, mostra a faixa Sua conta foi excluída.", () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/", state: { contaExcluida: true } }]}>
+        <LandingPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Sua conta foi excluída.");
+  });
+
   it("marca a página para o fundo escuro ficar só na landing", () => {
     const { container } = render(
       <MemoryRouter>

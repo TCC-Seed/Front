@@ -23,6 +23,7 @@ import RedefinirSenhaPage from "@/pages/RedefinirSenhaPage";
 import RegistroPage from "@/pages/RegistroPage";
 import MeusDadosPage from "@/pages/conta/MeusDadosPage";
 import TrocarSenhaPage from "@/pages/conta/TrocarSenhaPage";
+import ExcluirContaPage from "@/pages/conta/ExcluirContaPage";
 
 const TELAS_PRONTAS: Readonly<Record<string, ReactElement>> = {
   registro: <RegistroPage />,
@@ -76,6 +77,7 @@ export const rotas: RouteObject[] = [
               { path: TELA_DA_CONTA.caminho, element: <ContaPage /> },
               { path: `${TELA_DA_CONTA.caminho}/dados`, element: <MeusDadosPage /> },
               { path: `${TELA_DA_CONTA.caminho}/senha`, element: <TrocarSenhaPage /> },
+              { path: `${TELA_DA_CONTA.caminho}/excluir`, element: <ExcluirContaPage /> },
             ],
           },
         ],

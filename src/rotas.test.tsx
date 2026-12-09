@@ -60,6 +60,7 @@ describe("rotas", () => {
     ["/app/conta", "Minha conta"],
     ["/app/conta/dados", "Meus dados"],
     ["/app/conta/senha", "Trocar a senha"],
+    ["/app/conta/excluir", "Excluir conta"],
   ])("o endereço %s abre a tela da conta, sem o em construção", async (endereco, titulo) => {
     abrir(endereco);
     expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();

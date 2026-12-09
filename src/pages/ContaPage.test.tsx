@@ -93,7 +93,7 @@ describe("tela Minha conta", () => {
     expect(screen.queryByText(/Faculdade do Cerrado/)).not.toBeInTheDocument();
   });
 
-  it("lista Meus dados, Trocar a senha e Sair, nessa ordem (RF-2)", async () => {
+  it("lista Meus dados, Trocar a senha, Sair e Excluir conta, nessa ordem (RF-2)", async () => {
     abrirConta("estudante");
     const lista = await screen.findByRole("list", { name: "Opções da conta" });
     const itens = within(lista).getAllByRole("listitem");
@@ -101,6 +101,7 @@ describe("tela Minha conta", () => {
       "Meus dados",
       "Trocar a senha",
       "Sair",
+      "Excluir conta",
     ]);
     expect(within(lista).getByRole("link", { name: "Meus dados" })).toHaveAttribute(
       "href",
@@ -110,6 +111,9 @@ describe("tela Minha conta", () => {
       "href",
       "/app/conta/senha",
     );
+    const excluir = within(lista).getByRole("link", { name: "Excluir conta" });
+    expect(excluir).toHaveAttribute("href", "/app/conta/excluir");
+    expect(excluir).toHaveClass("text-red-700");
   });
 
   it("tocar em Meus dados abre a tela dos dados, com Voltar para a conta (RF-2)", async () => {
