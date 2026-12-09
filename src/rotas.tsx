@@ -26,12 +26,14 @@ import TrocarSenhaPage from "@/pages/conta/TrocarSenhaPage";
 import ExcluirContaPage from "@/pages/conta/ExcluirContaPage";
 import DetalheDoRegistroPage from "@/pages/DetalheDoRegistroPage";
 import EstatisticaPage from "@/pages/EstatisticaPage";
+import FaqPage from "@/pages/FaqPage";
 import { ROTA_DO_DETALHE } from "@/lib/historico/caminhos";
 
 const TELAS_PRONTAS: Readonly<Record<string, ReactElement>> = {
   registro: <RegistroPage />,
   painel: <PainelPage />,
   estatistica: <EstatisticaPage />,
+  faq: <FaqPage />,
 };
 
 function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {
