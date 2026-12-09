@@ -29,6 +29,18 @@ export function intervaloDoPonto({ data, fim }: PontoDaEvolucao): string {
   return `${formatarDiaEMes(data)} a ${formatarDiaEMes(fim)}`;
 }
 
+export const SECAO_DO_PAINEL = "Bem-estar geral";
+
+export type NomeDoGrafico = { titulo: string; complemento: string };
+
+export function nomeDoGrafico(rotulo: string): NomeDoGrafico {
+  const minusculo = rotulo.toLocaleLowerCase("pt-BR");
+  return {
+    titulo: rotulo,
+    complemento: rotulo === SECAO_DO_PAINEL ? `do ${minusculo}` : `de ${minusculo}`,
+  };
+}
+
 function descrever(ponto: PontoDaEvolucao): string {
   const quando =
     ponto.data === ponto.fim
@@ -37,11 +49,14 @@ function descrever(ponto: PontoDaEvolucao): string {
   return `${formatarMedia(ponto.media ?? 0)} ${quando}`;
 }
 
-export function resumoDoGrafico(pontos: readonly PontoDaEvolucao[]): string {
+export function resumoDoGrafico(
+  pontos: readonly PontoDaEvolucao[],
+  complemento = nomeDoGrafico(SECAO_DO_PAINEL).complemento,
+): string {
   const comMedia = pontos.filter(temMedia);
   const primeiro = comMedia[0];
   const ultimo = comMedia.at(-1);
-  if (!primeiro || !ultimo) return "Sem média do bem-estar geral no período";
-  if (primeiro === ultimo) return `Média do bem-estar geral de ${descrever(primeiro)}`;
-  return `Média do bem-estar geral de ${descrever(primeiro)} a ${descrever(ultimo)}`;
+  if (!primeiro || !ultimo) return `Sem média ${complemento} no período`;
+  if (primeiro === ultimo) return `Média ${complemento} de ${descrever(primeiro)}`;
+  return `Média ${complemento} de ${descrever(primeiro)} a ${descrever(ultimo)}`;
 }

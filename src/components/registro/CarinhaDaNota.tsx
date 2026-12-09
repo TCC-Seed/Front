@@ -1,14 +1,5 @@
-import { Annoyed, Frown, Laugh, Meh, Smile, type LucideIcon } from "lucide-react";
 import type { DescricaoDaNota } from "@/lib/registro/notas";
-import type { Nota } from "@/lib/registro/tipos";
-
-const ICONES: Record<Nota, LucideIcon> = {
-  1: Frown,
-  2: Annoyed,
-  3: Meh,
-  4: Smile,
-  5: Laugh,
-};
+import { ICONES_DAS_NOTAS } from "./iconesDasNotas";
 
 type PropsDaCarinha = {
   nota: DescricaoDaNota;
@@ -17,7 +8,7 @@ type PropsDaCarinha = {
 };
 
 export default function CarinhaDaNota({ nota, selecionada, haEscolhida }: PropsDaCarinha) {
-  const Icone = ICONES[nota.valor];
+  const Icone = ICONES_DAS_NOTAS[nota.valor];
   const destaque = selecionada
     ? "ring-4 ring-tinta ring-offset-2"
     : haEscolhida

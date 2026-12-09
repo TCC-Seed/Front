@@ -35,7 +35,6 @@ describe("rotas", () => {
   });
 
   it.each([
-    ["/app/estudante/estatistica", "Estatística", "US8"],
     ["/app/estudante/faq", "FAQ", "PLUS01"],
     ["/app/estudante/calendario", "Calendário", "US20"],
     ["/app/estudante/feed", "Feed", "US24"],
@@ -64,6 +63,14 @@ describe("rotas", () => {
   ])("o endereço %s abre a tela da conta, sem o em construção", async (endereco, titulo) => {
     abrir(endereco);
     expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
+    expect(screen.queryByText(/Em construção/)).not.toBeInTheDocument();
+  });
+
+  it("o endereço da estatística abre a estatística, sem o em construção", async () => {
+    abrir("/app/estudante/estatistica");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Estatística" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Em construção/)).not.toBeInTheDocument();
   });
 

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ErroDeRede } from "@/lib/api/erros";
 import { buscarRegistroDoDia, salvarRegistroDoDia, type RegistroDoDia } from "@/lib/api/registro";
+import { atualizarHistorico } from "@/lib/historico/chaves";
 import { apagarPendente, gravarPendente } from "./pendentes";
 import type { RegistroDiario } from "./tipos";
 
@@ -40,6 +41,7 @@ export function useRegistroDoDia(username: string, data: string) {
         chaveDoRegistroDiario(username, dataGravada),
         resultado.registro,
       );
+      void atualizarHistorico(clienteDeConsultas, username);
     },
   });
 

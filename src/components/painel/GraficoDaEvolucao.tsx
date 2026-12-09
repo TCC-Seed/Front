@@ -2,8 +2,10 @@ import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { formatarDiaEMes } from "@/lib/datas/brasilia";
 import {
   intervaloDoPonto,
+  nomeDoGrafico,
   pontosIsolados,
   resumoDoGrafico,
+  SECAO_DO_PAINEL,
   trechosDaLinha,
 } from "@/lib/painel/grafico";
 import type { Agrupamento } from "@/lib/painel/periodo";
@@ -12,22 +14,29 @@ import { formatarMedia, nomeDaMedia, type PontoDaEvolucao } from "@/lib/painel/r
 type Props = {
   pontos: readonly PontoDaEvolucao[];
   agrupamento: Agrupamento;
+  secao?: string;
+  comRegistros?: boolean;
 };
 
-const TEXTOS = {
-  dia: {
-    titulo: "Bem-estar geral por dia",
-    dica: "Toque no gráfico para ver cada dia.",
-    escolha: "Escolha um dia do gráfico do bem-estar geral",
-    coluna: "Dia",
-  },
-  semana: {
-    titulo: "Bem-estar geral por semana",
+function textosDoGrafico(secao: string, agrupamento: Agrupamento) {
+  const { titulo, complemento } = nomeDoGrafico(secao);
+  if (agrupamento === "dia") {
+    return {
+      titulo: `${titulo} por dia`,
+      dica: "Toque no gráfico para ver cada dia.",
+      escolha: `Escolha um dia do gráfico ${complemento}`,
+      coluna: "Dia",
+      complemento,
+    };
+  }
+  return {
+    titulo: `${titulo} por semana`,
     dica: "Toque no gráfico para ver cada semana.",
-    escolha: "Escolha uma semana do gráfico do bem-estar geral",
+    escolha: `Escolha uma semana do gráfico ${complemento}`,
     coluna: "Semana",
-  },
-} as const;
+    complemento,
+  };
+}
 
 const LARGURA = 320;
 const ALTURA = 168;
@@ -48,15 +57,22 @@ function posicaoY(media: number): number {
   return MARGEM.topo + ((5 - media) / 4) * altura;
 }
 
-function descreverPonto(ponto: PontoDaEvolucao): string {
+function descreverPonto(ponto: PontoDaEvolucao, comRegistros: boolean): string {
   const { media, registros } = ponto;
   if (media === null) return `${intervaloDoPonto(ponto)} · sem registro`;
+  const descricao = `${intervaloDoPonto(ponto)} · ${formatarMedia(media)} · ${nomeDaMedia(media)}`;
+  if (!comRegistros) return descricao;
   const quantos = registros === 1 ? "1 registro" : `${registros} registros`;
-  return `${intervaloDoPonto(ponto)} · ${formatarMedia(media)} · ${nomeDaMedia(media)} · ${quantos}`;
+  return `${descricao} · ${quantos}`;
 }
 
-export default function GraficoDaEvolucao({ pontos, agrupamento }: Props) {
-  const textos = TEXTOS[agrupamento];
+export default function GraficoDaEvolucao({
+  pontos,
+  agrupamento,
+  secao = SECAO_DO_PAINEL,
+  comRegistros = true,
+}: Props) {
+  const textos = textosDoGrafico(secao, agrupamento);
   const idDoTitulo = useId();
   const [escolhido, setEscolhido] = useState<number | null>(null);
   const total = pontos.length;
@@ -101,7 +117,7 @@ export default function GraficoDaEvolucao({ pontos, agrupamento }: Props) {
         {textos.titulo}
       </h2>
       <output aria-live="polite" className="min-h-6 text-sm">
-        {pontoEscolhido ? descreverPonto(pontoEscolhido) : textos.dica}
+        {pontoEscolhido ? descreverPonto(pontoEscolhido, comRegistros) : textos.dica}
       </output>
       <div
         onPointerDown={escolherPeloPonteiro}
@@ -111,7 +127,7 @@ export default function GraficoDaEvolucao({ pontos, agrupamento }: Props) {
       >
         <svg
           role="img"
-          aria-label={resumoDoGrafico(pontos)}
+          aria-label={resumoDoGrafico(pontos, textos.complemento)}
           viewBox={`0 0 ${LARGURA} ${ALTURA}`}
           className="h-auto w-full"
         >
@@ -218,6 +234,7 @@ export default function GraficoDaEvolucao({ pontos, agrupamento }: Props) {
           aria-label={textos.escolha}
           aria-valuetext={descreverPonto(
             pontos[escolhido ?? total - 1] ?? { data: "", fim: "", media: null, registros: 0 },
+            comRegistros,
           )}
           onChange={(evento) => setEscolhido(Number(evento.target.value))}
           onKeyDown={aoTeclar}
@@ -234,9 +251,11 @@ export default function GraficoDaEvolucao({ pontos, agrupamento }: Props) {
             <th scope="col" className="py-1">
               Média
             </th>
-            <th scope="col" className="py-1 text-right">
-              Registros
-            </th>
+            {comRegistros && (
+              <th scope="col" className="py-1 text-right">
+                Registros
+              </th>
+            )}
           </tr>
         </thead>
         <tbody className="tabular-nums">
@@ -248,7 +267,7 @@ export default function GraficoDaEvolucao({ pontos, agrupamento }: Props) {
                   ? "—"
                   : `${formatarMedia(ponto.media)} · ${nomeDaMedia(ponto.media)}`}
               </td>
-              <td className="py-2 text-right">{ponto.registros}</td>
+              {comRegistros && <td className="py-2 text-right">{ponto.registros}</td>}
             </tr>
           ))}
         </tbody>

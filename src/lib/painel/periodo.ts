@@ -1,10 +1,12 @@
-export type DiasDoPeriodo = 1 | 7 | 100;
+export type DiasDoPeriodo = number;
 
 export const OPCOES_DE_PERIODO: readonly DiasDoPeriodo[] = [1, 7, 100];
 
 export const PERIODO_INICIAL: DiasDoPeriodo = 1;
 
 export const DIAS_DA_SEMANA = 7;
+
+const MAXIMO_DE_DIAS_POR_DIA = 31;
 
 export type Periodo = { dataInicio: string; dataFim: string };
 
@@ -39,7 +41,7 @@ export function diasDoPeriodo({ dataInicio, dataFim }: Periodo): string[] {
 }
 
 export function agrupamentoDe(periodo: Periodo): Agrupamento {
-  return diasDoPeriodo(periodo).length > DIAS_DA_SEMANA * 2 ? "semana" : "dia";
+  return diasDoPeriodo(periodo).length > MAXIMO_DE_DIAS_POR_DIA ? "semana" : "dia";
 }
 
 export function blocosDoPeriodo(periodo: Periodo, agrupamento: Agrupamento): string[][] {

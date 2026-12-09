@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { intervaloDoPonto, pontosIsolados, resumoDoGrafico, trechosDaLinha } from "./grafico";
+import {
+  intervaloDoPonto,
+  nomeDoGrafico,
+  pontosIsolados,
+  resumoDoGrafico,
+  trechosDaLinha,
+} from "./grafico";
 
 function pontos(...medias: (number | null)[]) {
   return medias.map((media, indice) => ({
@@ -62,7 +68,29 @@ describe("resumoDoGrafico", () => {
     expect(resumoDoGrafico(pontos(null, 4))).toBe("Média do bem-estar geral de 4,0 em 02/12");
   });
 
+  it("fala da seção escolhida", () => {
+    expect(resumoDoGrafico(pontos(4, 2), "de hidratação")).toBe(
+      "Média de hidratação de 4,0 em 01/12 a 2,0 em 02/12",
+    );
+  });
+
   it("avisa quando não há ponto", () => {
     expect(resumoDoGrafico(pontos(null))).toBe("Sem média do bem-estar geral no período");
+  });
+});
+
+describe("nomeDoGrafico", () => {
+  it("o bem-estar geral leva do", () => {
+    expect(nomeDoGrafico("Bem-estar geral")).toEqual({
+      titulo: "Bem-estar geral",
+      complemento: "do bem-estar geral",
+    });
+  });
+
+  it("as outras seções levam de, em minúsculas", () => {
+    expect(nomeDoGrafico("Sono e descanso")).toEqual({
+      titulo: "Sono e descanso",
+      complemento: "de sono e descanso",
+    });
   });
 });
