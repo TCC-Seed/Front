@@ -56,7 +56,7 @@ function abrirApp({
   const app = criarApp({
     criarRoteador: (rotas) =>
       createMemoryRouter(rotas, {
-        initialEntries: [papel === "estudante" ? "/app/estudante/feed" : "/app/funcionario/painel"],
+        initialEntries: [papel === "estudante" ? "/app/estudante/faq" : "/app/funcionario/painel"],
       }),
     atrasoEntreTentativas: 0,
   });

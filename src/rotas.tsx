@@ -16,6 +16,9 @@ import ContaPage from "@/pages/ContaPage";
 import EntrarPage from "@/pages/EntrarPage";
 import EsqueciASenhaPage from "@/pages/EsqueciASenhaPage";
 import LandingPage from "@/pages/LandingPage";
+import FeedPage from "@/pages/FeedPage";
+import EditarPublicacaoPage from "@/pages/feed/EditarPublicacaoPage";
+import NovaPublicacaoPage from "@/pages/feed/NovaPublicacaoPage";
 import NaoEncontradaPage from "@/pages/NaoEncontradaPage";
 import PainelPage from "@/pages/PainelPage";
 import PrivacidadePage from "@/pages/PrivacidadePage";
@@ -28,8 +31,10 @@ import DetalheDoRegistroPage from "@/pages/DetalheDoRegistroPage";
 import EstatisticaPage from "@/pages/EstatisticaPage";
 import FaqPage from "@/pages/FaqPage";
 import { ROTA_DO_DETALHE } from "@/lib/historico/caminhos";
+import { ROTA_DA_EDICAO_DA_PUBLICACAO, ROTA_DA_NOVA_PUBLICACAO } from "@/lib/feed/caminhos";
 
 const TELAS_PRONTAS: Readonly<Record<string, ReactElement>> = {
+  feed: <FeedPage />,
   registro: <RegistroPage />,
   painel: <PainelPage />,
   estatistica: <EstatisticaPage />,
@@ -73,7 +78,10 @@ export const rotas: RouteObject[] = [
         element: <RotaProtegida papel="FUNCIONARIO" />,
         children: [
           { index: true, element: <Navigate to={telaInicial("FUNCIONARIO")} replace /> },
-          comLayout(TELAS_DO_FUNCIONARIO),
+          comLayout(TELAS_DO_FUNCIONARIO, [
+            { path: ROTA_DA_NOVA_PUBLICACAO, element: <NovaPublicacaoPage /> },
+            { path: ROTA_DA_EDICAO_DA_PUBLICACAO, element: <EditarPublicacaoPage /> },
+          ]),
         ],
       },
       {
