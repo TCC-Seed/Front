@@ -24,10 +24,14 @@ import RegistroPage from "@/pages/RegistroPage";
 import MeusDadosPage from "@/pages/conta/MeusDadosPage";
 import TrocarSenhaPage from "@/pages/conta/TrocarSenhaPage";
 import ExcluirContaPage from "@/pages/conta/ExcluirContaPage";
+import DetalheDoRegistroPage from "@/pages/DetalheDoRegistroPage";
+import EstatisticaPage from "@/pages/EstatisticaPage";
+import { ROTA_DO_DETALHE } from "@/lib/historico/caminhos";
 
 const TELAS_PRONTAS: Readonly<Record<string, ReactElement>> = {
   registro: <RegistroPage />,
   painel: <PainelPage />,
+  estatistica: <EstatisticaPage />,
 };
 
 function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {
@@ -37,8 +41,8 @@ function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {
   };
 }
 
-function comLayout(telas: readonly Tela[]): RouteObject {
-  return { element: <LayoutApp />, children: telas.map(rotaDaTela) };
+function comLayout(telas: readonly Tela[], extras: RouteObject[] = []): RouteObject {
+  return { element: <LayoutApp />, children: [...telas.map(rotaDaTela), ...extras] };
 }
 
 export const rotas: RouteObject[] = [
@@ -57,7 +61,9 @@ export const rotas: RouteObject[] = [
         element: <RotaProtegida papel="ESTUDANTE" />,
         children: [
           { index: true, element: <Navigate to={telaInicial("ESTUDANTE")} replace /> },
-          comLayout(TELAS_DO_ESTUDANTE),
+          comLayout(TELAS_DO_ESTUDANTE, [
+            { path: ROTA_DO_DETALHE, element: <DetalheDoRegistroPage /> },
+          ]),
         ],
       },
       {

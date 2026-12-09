@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ErroApi } from "@/lib/api/erros";
 import { salvarRegistroDoDia } from "@/lib/api/registro";
+import { atualizarHistorico } from "@/lib/historico/chaves";
 import { hojeEmBrasilia } from "@/lib/datas/brasilia";
 import { useConectado } from "@/lib/rede/useConectado";
 import { apagarPendente, EVENTO_DOS_PENDENTES, lerPendentes } from "@/lib/registro/pendentes";
@@ -65,6 +66,7 @@ export default function SincronizadorDoRegistro({ username }: { username: string
         await clienteDeConsultas.invalidateQueries({
           queryKey: chaveDoRegistroDiario(username),
         });
+        await atualizarHistorico(clienteDeConsultas, username);
       }
     }
 

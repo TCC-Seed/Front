@@ -65,9 +65,9 @@ describe("agrupamentoDe", () => {
     expect(agrupamentoDe(periodoDe(dias, "2026-12-08"))).toBe(agrupamento);
   });
 
-  it("vira semana a partir de 15 dias", () => {
-    expect(agrupamentoDe({ dataInicio: "2026-12-01", dataFim: "2026-12-14" })).toBe("dia");
-    expect(agrupamentoDe({ dataInicio: "2026-12-01", dataFim: "2026-12-15" })).toBe("semana");
+  it("vira semana só acima de 31 dias", () => {
+    expect(agrupamentoDe({ dataInicio: "2026-12-01", dataFim: "2026-12-31" })).toBe("dia");
+    expect(agrupamentoDe({ dataInicio: "2026-12-01", dataFim: "2027-01-01" })).toBe("semana");
   });
 });
 

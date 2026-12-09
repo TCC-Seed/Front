@@ -3,13 +3,14 @@ import { OPCOES_DE_PERIODO, rotuloDoPeriodo, type DiasDoPeriodo } from "@/lib/pa
 type Props = {
   valor: DiasDoPeriodo;
   aoEscolher: (dias: DiasDoPeriodo) => void;
+  opcoes?: readonly DiasDoPeriodo[];
 };
 
-export default function SeletorDePeriodo({ valor, aoEscolher }: Props) {
+export default function SeletorDePeriodo({ valor, aoEscolher, opcoes = OPCOES_DE_PERIODO }: Props) {
   return (
     <fieldset className="flex gap-2">
       <legend className="sr-only">Período</legend>
-      {OPCOES_DE_PERIODO.map((dias) => {
+      {opcoes.map((dias) => {
         const escolhido = dias === valor;
         return (
           <button

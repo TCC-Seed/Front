@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatarDiaEMes, hojeEmBrasilia } from "./brasilia";
+import { formatarDataLonga, formatarDiaEMes, hojeEmBrasilia } from "./brasilia";
 
 describe("hojeEmBrasilia", () => {
   it.each([
@@ -18,5 +18,14 @@ describe("formatarDiaEMes", () => {
     ["2027-01-31", "31/01"],
   ])("%s vira %s", (data, texto) => {
     expect(formatarDiaEMes(data)).toBe(texto);
+  });
+});
+
+describe("formatarDataLonga", () => {
+  it.each([
+    ["2026-12-08", "Terça-feira, 08/12/2026"],
+    ["2027-01-03", "Domingo, 03/01/2027"],
+  ])("%s vira %s", (data, texto) => {
+    expect(formatarDataLonga(data)).toBe(texto);
   });
 });

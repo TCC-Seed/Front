@@ -43,7 +43,7 @@ export type ResumoDoPainel = {
   evolucao: PontoDaEvolucao[];
 };
 
-function media(valores: readonly number[]): number | null {
+export function media(valores: readonly number[]): number | null {
   if (valores.length === 0) return null;
   return valores.reduce((soma, valor) => soma + valor, 0) / valores.length;
 }
