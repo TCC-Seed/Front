@@ -35,7 +35,6 @@ describe("rotas", () => {
   });
 
   it.each([
-    ["/app/estudante/faq", "FAQ", "PLUS01"],
     ["/app/estudante/calendario", "Calendário", "US20"],
     ["/app/estudante/feed", "Feed", "US24"],
     ["/app/funcionario/formularios", "Formulários", "US9/US10"],

@@ -1,8 +1,5 @@
 import type { Ies } from "@/lib/api/tipos";
-
-function normalizar(texto: string) {
-  return texto.normalize("NFD").replaceAll(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").trim();
-}
+import { normalizar } from "@/lib/texto/normalizar";
 
 export function rotuloDaIes({ nome, regiaoAdministrativa }: Ies) {
   return regiaoAdministrativa ? `${nome} — ${regiaoAdministrativa}` : nome;
