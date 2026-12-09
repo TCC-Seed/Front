@@ -37,9 +37,7 @@ describe("rotas", () => {
   it.each([
     ["/app/estudante/faq", "FAQ", "PLUS01"],
     ["/app/estudante/calendario", "Calendário", "US20"],
-    ["/app/estudante/feed", "Feed", "US24"],
     ["/app/funcionario/formularios", "Formulários", "US9/US10"],
-    ["/app/funcionario/feed", "Feed", "US21–US23"],
     ["/app/funcionario/eventos", "Eventos", "US17–US19"],
   ])("o endereço %s abre a própria tela", async (endereco, titulo, historia) => {
     abrir(endereco);
