@@ -33,7 +33,7 @@ describe("carregamento de perfil", () => {
     vi.mocked(usePerfil).mockReturnValue({
       isPending: false,
       isError: true,
-      refetch: vi.fn(),
+      refetch: vi.fn<() => void>(),
     } as never);
 
     render(<ComPerfil tipo="ESTUDANTE">{() => <p>Perfil pronto</p>}</ComPerfil>);

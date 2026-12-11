@@ -5,8 +5,8 @@ import DialogoDeConfirmacao from "./DialogoDeConfirmacao";
 
 function montar(opcoes: Partial<React.ComponentProps<typeof DialogoDeConfirmacao>> = {}) {
   const dialogo = createRef<HTMLDialogElement>();
-  const aoConfirmar = vi.fn();
-  const aoFechar = vi.fn();
+  const aoConfirmar = vi.fn<() => void>();
+  const aoFechar = vi.fn<() => void>();
   render(
     <DialogoDeConfirmacao
       dialogo={dialogo}

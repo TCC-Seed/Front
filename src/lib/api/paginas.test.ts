@@ -39,7 +39,7 @@ describe("busca paginada", () => {
       itens: [0, 1, 2, 3, 4, 5],
       cortado: false,
     });
-    expect(requisicoes.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(requisicoes.toSorted((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   it("limita a leitura ao máximo configurado e informa que houve corte", async () => {

@@ -15,7 +15,7 @@ const publicacao = {
 
 function montar() {
   const cliente = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-  const aoExcluir = vi.fn();
+  const aoExcluir = vi.fn<() => void>();
   render(
     <QueryClientProvider client={cliente}>
       <ExcluirPublicacao publicacao={publicacao} username="funcionario" aoExcluir={aoExcluir} />

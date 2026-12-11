@@ -41,9 +41,9 @@ describe("lista de países", () => {
     );
     vi.resetModules();
 
-    const { PAISES } = await import("./paises");
+    const { PAISES: paisesCarregados } = await import("./paises");
 
-    expect(PAISES).toEqual(["País traduzido"]);
-    expect(PAISES).not.toContain("AD");
+    expect(paisesCarregados).toEqual(["País traduzido"]);
+    expect(paisesCarregados).not.toContain("AD");
   });
 });

@@ -10,11 +10,21 @@ afterEach(() => {
 describe("animação FadeIn", () => {
   it("começa oculta, revela ao entrar na tela e desconecta o observador ao desmontar", () => {
     let observar: IntersectionObserverCallback | undefined;
-    const disconnect = vi.fn();
-    const observer = vi.fn(function (this: object, callback: IntersectionObserverCallback) {
-      observar = callback;
-      return { observe: vi.fn(), disconnect, unobserve: vi.fn(), takeRecords: vi.fn() };
-    });
+    const disconnect = vi.fn<() => void>();
+    const observer = vi.fn<(...args: [IntersectionObserverCallback]) => IntersectionObserver>(
+      function (callback) {
+        observar = callback;
+        return {
+          root: null,
+          rootMargin: "0px",
+          thresholds: [],
+          observe: vi.fn<(target: Element) => void>(),
+          disconnect,
+          unobserve: vi.fn<(target: Element) => void>(),
+          takeRecords: vi.fn<() => IntersectionObserverEntry[]>(),
+        };
+      },
+    );
     vi.stubGlobal("IntersectionObserver", observer);
     const { container, unmount } = render(<FadeIn>Conteúdo</FadeIn>);
     const elemento = container.firstElementChild;
@@ -36,9 +46,17 @@ describe("animação FadeIn", () => {
     let observar: IntersectionObserverCallback | undefined;
     vi.stubGlobal(
       "IntersectionObserver",
-      vi.fn(function (this: object, callback: IntersectionObserverCallback) {
+      vi.fn<(...args: [IntersectionObserverCallback]) => IntersectionObserver>(function (callback) {
         observar = callback;
-        return { observe: vi.fn(), disconnect: vi.fn(), unobserve: vi.fn(), takeRecords: vi.fn() };
+        return {
+          root: null,
+          rootMargin: "0px",
+          thresholds: [],
+          observe: vi.fn<(target: Element) => void>(),
+          disconnect: vi.fn<() => void>(),
+          unobserve: vi.fn<(target: Element) => void>(),
+          takeRecords: vi.fn<() => IntersectionObserverEntry[]>(),
+        };
       }),
     );
     render(

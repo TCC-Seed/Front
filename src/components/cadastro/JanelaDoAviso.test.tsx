@@ -53,7 +53,7 @@ describe("JanelaDoAviso (RF-7)", () => {
   });
 
   it("ignora o evento de fechamento externo quando a propriedade já está fechada", () => {
-    const aoFechar = vi.fn();
+    const aoFechar = vi.fn<() => void>();
     render(<JanelaDoAviso aberta={false} aoFechar={aoFechar} />);
     const janela = document.querySelector("dialog");
 
