@@ -13,10 +13,7 @@ export function partesComLinks(texto: string): ParteDoTexto[] {
   };
   for (const { 0: encontrado, index } of texto.matchAll(ENDERECO)) {
     let fimDoEndereco = encontrado.length;
-    while (
-      fimDoEndereco > 0 &&
-      PONTUACAO_FINAL.includes(encontrado[fimDoEndereco - 1])
-    ) {
+    while (fimDoEndereco > 0 && PONTUACAO_FINAL.includes(encontrado[fimDoEndereco - 1])) {
       fimDoEndereco -= 1;
     }
     const endereco = encontrado.slice(0, fimDoEndereco);
