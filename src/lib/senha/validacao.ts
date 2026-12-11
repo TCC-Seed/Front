@@ -1,11 +1,30 @@
-const FORMATO_DE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const TAMANHO_MAXIMO_DO_EMAIL = 254;
 export const TAMANHO_MINIMO_DA_SENHA_NOVA = 8;
 export const TAMANHO_MAXIMO_DA_SENHA_NOVA = 72;
 
 export function erroDoEmail(email: string): string | undefined {
   const valor = email.trim();
-  if (valor.length > TAMANHO_MAXIMO_DO_EMAIL || !FORMATO_DE_EMAIL.test(valor)) {
+  if (valor.length > TAMANHO_MAXIMO_DO_EMAIL) {
+    return "Informe um e-mail válido.";
+  }
+
+  const arroba = valor.indexOf("@");
+  const ultimoPonto = valor.lastIndexOf(".");
+  let temEspaco = false;
+  for (const caractere of valor) {
+    if (caractere.trim() === "") {
+      temEspaco = true;
+      break;
+    }
+  }
+  const formatoValido =
+    arroba > 0 &&
+    valor.indexOf("@", arroba + 1) === -1 &&
+    ultimoPonto > arroba + 1 &&
+    valor.length - ultimoPonto - 1 >= 2 &&
+    !temEspaco;
+
+  if (!formatoValido) {
     return "Informe um e-mail válido.";
   }
   return undefined;

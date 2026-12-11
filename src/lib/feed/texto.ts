@@ -3,7 +3,7 @@ export const LIMITE_DA_DESCRICAO = 280;
 export type ParteDoTexto = { tipo: "texto" | "link"; conteudo: string };
 
 const ENDERECO = /https?:\/\/[^\s]+/g;
-const PONTUACAO_FINAL = /[.,;:!?)]+$/;
+const PONTUACAO_FINAL = ".,;:!?)";
 
 export function partesComLinks(texto: string): ParteDoTexto[] {
   const partes: ParteDoTexto[] = [];
@@ -12,7 +12,14 @@ export function partesComLinks(texto: string): ParteDoTexto[] {
     if (conteudo !== "") partes.push({ tipo: "texto", conteudo });
   };
   for (const { 0: encontrado, index } of texto.matchAll(ENDERECO)) {
-    const endereco = encontrado.replace(PONTUACAO_FINAL, "");
+    let fimDoEndereco = encontrado.length;
+    while (
+      fimDoEndereco > 0 &&
+      PONTUACAO_FINAL.includes(encontrado[fimDoEndereco - 1])
+    ) {
+      fimDoEndereco -= 1;
+    }
+    const endereco = encontrado.slice(0, fimDoEndereco);
     acrescentarTexto(texto.slice(resto, index));
     partes.push({ tipo: "link", conteudo: endereco });
     resto = index + endereco.length;
