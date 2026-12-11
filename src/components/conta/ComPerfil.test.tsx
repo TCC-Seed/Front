@@ -4,7 +4,7 @@ import ComPerfil from "./ComPerfil";
 import { usePerfil } from "@/lib/conta/usePerfil";
 import type { PerfilDoEstudante } from "@/lib/api/tipos";
 
-vi.mock("@/lib/conta/usePerfil", () => ({ usePerfil: vi.fn() }));
+vi.mock("@/lib/conta/usePerfil", () => ({ usePerfil: vi.fn<typeof usePerfil>() }));
 
 const perfil: PerfilDoEstudante = {
   id: 1,
