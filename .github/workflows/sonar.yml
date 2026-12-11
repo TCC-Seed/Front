@@ -52,5 +52,3 @@ jobs:
           skipSignatureVerification: false
           args: >-
             -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
-            -Dsonar.projectKey=com.tccseed:tcc-seed
-            -Dsonar.projectName=TCC Seed
