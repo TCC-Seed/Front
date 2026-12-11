@@ -31,7 +31,7 @@ export default function CadastroPage() {
   useCorDoTema(COR_DO_TEMA);
 
   function irParaOLogin(usuario: string) {
-    navegar("/entrar", { replace: true, state: { usuario, contaCriada: true } });
+    void navegar("/entrar", { replace: true, state: { usuario, contaCriada: true } });
   }
 
   function aoCriarConta({ usuario, chaveIes }: ContaCriada) {

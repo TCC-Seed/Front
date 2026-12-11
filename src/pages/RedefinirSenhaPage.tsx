@@ -42,7 +42,7 @@ export default function RedefinirSenhaPage() {
   const campoConfirmacao = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (consulta.has("token")) navegar(CAMINHO, { replace: true });
+    if (consulta.has("token")) void navegar(CAMINHO, { replace: true });
   }, [consulta, navegar]);
 
   const redefinicao = useMutation({
@@ -50,7 +50,7 @@ export default function RedefinirSenhaPage() {
     onSuccess: () => {
       clienteDeConsultas.clear();
       apagarPista();
-      navegar("/entrar", { replace: true, state: { senhaRedefinida: true } });
+      void navegar("/entrar", { replace: true, state: { senhaRedefinida: true } });
     },
   });
 

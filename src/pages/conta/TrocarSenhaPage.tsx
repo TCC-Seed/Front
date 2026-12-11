@@ -44,7 +44,7 @@ export default function TrocarSenhaPage() {
       clienteDeConsultas.clear();
       clienteDeConsultas.setQueryData(CHAVE_DA_SESSAO, null);
       apagarPista();
-      navegar("/entrar", { replace: true, state: { senhaAlterada: true } });
+      void navegar("/entrar", { replace: true, state: { senhaAlterada: true } });
     },
     onError: (erro) => {
       setErros(errosDaResposta(erro));
