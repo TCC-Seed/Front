@@ -71,4 +71,22 @@ describe("resumirSecao", () => {
       registros: 2,
     });
   });
+
+  it("ignora respostas sem nota, datas fora do intervalo e usa a última nota válida do dia", () => {
+    const resumo = resumirSecao(
+      [
+        registro("2026-12-01", { secaoSono: 1 }),
+        registro("2026-12-03", { secaoSono: 2 }),
+        registro("2026-12-03", { secaoSono: 5 }),
+        registro("2026-12-04", { secaoSono: undefined as never }),
+        registro("2026-12-09", { secaoSono: 4 }),
+      ],
+      "secaoSono",
+      SETE_DIAS,
+    );
+
+    expect(resumo.contagem).toEqual({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 1 });
+    expect(resumo.avaliados).toBe(1);
+    expect(resumo.pontos[1]).toMatchObject({ media: 5, registros: 1 });
+  });
 });

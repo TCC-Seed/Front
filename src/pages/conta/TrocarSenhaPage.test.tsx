@@ -73,6 +73,34 @@ describe("resposta da API (RF-10, RF-11)", () => {
     expect(screen.getByLabelText("Confirme a nova senha")).toHaveValue("12345678");
   });
 
+  it("mostra erro de validação da nova senha enviado pela API", async () => {
+    const { manipulador } = trocaResponde(() =>
+      HttpResponse.json(
+        { errors: { novaSenha: "A nova senha não pode ser reutilizada." } },
+        { status: 400 },
+      ),
+    );
+    abrirNaConta(SENHA, "estudante", manipulador);
+    await preencher("atual123", "12345678", "12345678");
+
+    expect(await screen.findByLabelText("Nova senha")).toHaveAccessibleDescription(
+      "A nova senha não pode ser reutilizada.",
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("mostra mensagem geral quando o servidor falha sem apontar um campo", async () => {
+    const { manipulador } = trocaResponde(() =>
+      HttpResponse.json({ mensagem: "falha" }, { status: 500 }),
+    );
+    abrirNaConta(SENHA, "estudante", manipulador);
+    await preencher("atual123", "12345678", "12345678");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível trocar a senha agora. Tente de novo.",
+    );
+  });
+
   it("204 leva ao login com o aviso e mantém o registro pendente", async () => {
     const notas = Object.fromEntries(SECOES.map(({ campo }) => [campo, 3])) as Notas;
     gravarPendente("ana.silva", { data: "2026-12-07", notas, anotacao: "" });

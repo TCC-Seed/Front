@@ -29,5 +29,12 @@ export default defineConfig({
     environmentOptions: { jsdom: { url: "http://localhost:5173/" } },
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}", "config/**/*.{ts,tsx}"],
+      exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts", "src/main.tsx", "src/test/**"],
+      reporter: ["text", "lcov", "json-summary"],
+      thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },
+    },
   },
 });

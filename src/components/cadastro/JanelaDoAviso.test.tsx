@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import JanelaDoAviso from "./JanelaDoAviso";
 
 function CadastroDeTeste() {
@@ -50,5 +50,17 @@ describe("JanelaDoAviso (RF-7)", () => {
     fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(link).toHaveFocus();
+  });
+
+  it("ignora o evento de fechamento externo quando a propriedade já está fechada", () => {
+    const aoFechar = vi.fn();
+    render(<JanelaDoAviso aberta={false} aoFechar={aoFechar} />);
+    const janela = document.querySelector("dialog");
+
+    expect(janela).not.toBeNull();
+    janela?.showModal();
+    janela?.close();
+
+    expect(aoFechar).not.toHaveBeenCalled();
   });
 });

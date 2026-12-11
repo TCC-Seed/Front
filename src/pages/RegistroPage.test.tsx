@@ -481,16 +481,20 @@ describe("registro sem conexão", { timeout: TEMPO_DE_UMA_TELA_INTEIRA }, () => 
     expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
   });
 
-  it("salvar com conexão apaga o pendente do dia e tira o selo", async () => {
+  it("envia o pendente do dia ao abrir com conexão e tira o selo", async () => {
     gravarPendente("ana", { data: HOJE, notas: notasCom(3), anotacao: "" });
-    const { usuario } = abrirRegistro();
-    await screen.findByText("Aguardando envio");
+    const { chamadas } = abrirRegistro();
 
-    await usuario.click(screen.getByRole("button", { name: "Salvar alterações" }));
-
-    expect(await screen.findByText("Registro de hoje salvo")).toBeInTheDocument();
+    expect(await screen.findByText("Registro enviado")).toBeInTheDocument();
     expect(lerPendentes("ana")).toEqual([]);
     expect(screen.queryByText("Aguardando envio")).not.toBeInTheDocument();
+    expect(gravacoes(chamadas)).toEqual([
+      {
+        metodo: "POST",
+        caminho: CAMINHO,
+        corpo: { ...notasCom(3), dataPreenchimento: HOJE },
+      },
+    ]);
   });
 });
 

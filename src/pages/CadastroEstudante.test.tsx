@@ -247,7 +247,7 @@ describe("cadastro de estudante", { timeout: TEMPO_DO_TESTE_DE_FORMULARIO }, () 
     ).toBeInTheDocument();
     expect(app.endereco()).toBe("/entrar");
     expect(screen.getByLabelText("Usuário")).toHaveValue("ana.souza");
-    expect(screen.getByLabelText("Senha")).toHaveFocus();
+    await waitFor(() => expect(screen.getByLabelText("Senha")).toHaveFocus());
     expect(screen.getByLabelText("Senha")).toHaveValue("");
     expect(JSON.stringify(app.roteador.state.location.state)).not.toContain("senha123");
   });

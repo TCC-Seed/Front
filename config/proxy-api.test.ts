@@ -34,6 +34,13 @@ describe("proxy da API no Vite", () => {
     const [[, outro]] = Object.entries(criarProxyDaApi("http://localhost:18080"));
     expect(outro.target).toBe("http://localhost:18080");
   });
+
+  it("usa o backend padrão para variável vazia e transforma a raiz do prefixo em /", () => {
+    const [[, padrao]] = Object.entries(criarProxyDaApi(""));
+
+    expect(padrao.target).toBe(ALVO_PADRAO);
+    expect(padrao.rewrite?.("/api-seed")).toBe("/");
+  });
 });
 
 describe("rewrite da Vercel", () => {

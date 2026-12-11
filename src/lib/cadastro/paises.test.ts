@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PAISES, PAIS_PADRAO } from "./paises";
 
-describe("PAISES", () => {
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.resetModules();
+});
+
+describe("lista de países", () => {
   it("tem o Brasil, que é o padrão", () => {
     expect(PAIS_PADRAO).toBe("Brasil");
     expect(PAISES).toContain("Brasil");
@@ -23,5 +28,22 @@ describe("PAISES", () => {
   it("traz os nomes em português", () => {
     expect(PAISES).toEqual(expect.arrayContaining(["Alemanha", "Estados Unidos", "Japão"]));
     expect(PAISES.length).toBeGreaterThan(240);
+  });
+
+  it("usa o código como fallback e remove rótulos que ainda são códigos ISO", async () => {
+    class DisplayNamesDeTeste {
+      of(codigo: string) {
+        return codigo === "AD" ? undefined : "País traduzido";
+      }
+    }
+    vi.spyOn(Intl, "DisplayNames").mockImplementation(
+      DisplayNamesDeTeste as unknown as typeof Intl.DisplayNames,
+    );
+    vi.resetModules();
+
+    const { PAISES } = await import("./paises");
+
+    expect(PAISES).toEqual(["País traduzido"]);
+    expect(PAISES).not.toContain("AD");
   });
 });
