@@ -1,0 +1,183 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, ShieldCheck, Trash2 } from "lucide-react";
+import { useRef } from "react";
+import { Link, useNavigate, useOutletContext, useParams } from "react-router";
+import TelaDaConta from "@/components/conta/TelaDaConta";
+import Carregando from "@/components/estado/Carregando";
+import DialogoDeConfirmacao from "@/components/estado/DialogoDeConfirmacao";
+import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
+import Vazio from "@/components/estado/Vazio";
+import { ErroApi, ErroDeRede } from "@/lib/api/erros";
+import { excluirFormulario, respostasDoFormulario } from "@/lib/api/formularios";
+import type { Sessao } from "@/lib/api/tipos";
+import {
+  CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO,
+  caminhoDaEdicaoDoFormulario,
+  chaveDoFormulario,
+  chaveDosFormularios,
+} from "@/lib/formularios/caminhos";
+import { resumoAnonimo, type ResumoAnonimo } from "@/lib/formularios/respostas";
+import { MINIMO_DE_ESTUDANTES } from "@/lib/painel/resumo";
+
+function quantosResponderam(estudantes: number) {
+  if (estudantes === 0) return "Nenhum estudante respondeu ainda.";
+  if (estudantes === 1) return "1 estudante respondeu.";
+  return `${estudantes} estudantes responderam.`;
+}
+
+function ExcluirFormulario({ id, username }: { id: number; username: string }) {
+  const navegar = useNavigate();
+  const clienteDeConsultas = useQueryClient();
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const excluindo = useRef(false);
+  const exclusao = useMutation({
+    mutationFn: () => excluirFormulario(id),
+    onSuccess: async () => {
+      await navegar(CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO, {
+        replace: true,
+        state: { avisoDosFormularios: "Formulário excluído." },
+      });
+      clienteDeConsultas.removeQueries({ queryKey: chaveDoFormulario(username, id) });
+      await clienteDeConsultas.invalidateQueries({ queryKey: chaveDosFormularios(username) });
+    },
+    onSettled: () => {
+      excluindo.current = false;
+    },
+  });
+
+  function confirmar() {
+    if (excluindo.current) return;
+    excluindo.current = true;
+    exclusao.mutate();
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => dialogo.current?.showModal()}
+        className="flex min-h-12 items-center gap-2 rounded-full border-2 border-red-700 px-6 font-semibold text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta"
+      >
+        <Trash2 aria-hidden className="size-5" />
+        Excluir
+      </button>
+      <DialogoDeConfirmacao
+        dialogo={dialogo}
+        titulo="Excluir o formulário?"
+        texto="As respostas dos estudantes também são apagadas. Não dá para desfazer."
+        erro={
+          exclusao.isError
+            ? exclusao.error instanceof ErroDeRede
+              ? "Sem conexão. Conecte-se para excluir."
+              : "Não foi possível excluir agora. Tente de novo."
+            : undefined
+        }
+        enviando={exclusao.isPending}
+        rotuloDoConfirmar="Excluir"
+        rotuloEnviando="Excluindo…"
+        perigo
+        aoConfirmar={confirmar}
+        aoFechar={() => exclusao.reset()}
+      />
+    </>
+  );
+}
+
+function Resumo({ resumo }: { resumo: ResumoAnonimo }) {
+  if (!resumo.liberado) {
+    return (
+      <p className="flex items-start gap-2 rounded-xl bg-tinta/5 px-4 py-3">
+        <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
+        As respostas aparecem quando {MINIMO_DE_ESTUDANTES} ou mais estudantes responderem, para
+        ninguém ser identificado.
+      </p>
+    );
+  }
+  return (
+    <>
+      <p className="flex items-start gap-2 text-sm text-tinta/80">
+        <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+        Sem nomes e fora da ordem de chegada.
+      </p>
+      {resumo.perguntas.map(({ idPergunta, enunciado, textos }) => (
+        <section key={idPergunta} aria-label={enunciado} className="flex flex-col gap-2">
+          <h2 className="font-titulo text-lg font-bold">{enunciado}</h2>
+          {textos.length === 0 ? (
+            <p className="text-tinta/70">Ninguém respondeu esta pergunta.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {textos.map((texto, posicao) => (
+                <li
+                  key={`${posicao}-${texto}`}
+                  className="rounded-xl bg-white px-4 py-3 whitespace-pre-wrap break-words shadow-sm ring-1 ring-tinta/10"
+                >
+                  {texto}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </>
+  );
+}
+
+export default function RespostasDoFormularioPage() {
+  const { username } = useOutletContext<Sessao>();
+  const id = Number(useParams().id);
+  const valido = Number.isInteger(id) && id > 0;
+  const consulta = useQuery({
+    queryKey: [...chaveDoFormulario(username, id), "respostas"],
+    queryFn: ({ signal }) => respostasDoFormulario(id, signal),
+    enabled: valido,
+    select: ({ formulario, respostas }) => ({
+      formulario,
+      resumo: resumoAnonimo(formulario, respostas),
+    }),
+  });
+  const naoEncontrado =
+    !valido || (consulta.error instanceof ErroApi && consulta.error.status === 404);
+
+  function conteudo() {
+    if (naoEncontrado) return <Vazio mensagem="Formulário não encontrado." />;
+    if (consulta.isPending) return <Carregando mensagem="Carregando as respostas…" />;
+    if (consulta.isError) {
+      return (
+        <ErroComTentarDeNovo
+          mensagem={
+            consulta.error instanceof ErroDeRede
+              ? "Sem conexão. Conecte-se para ver as respostas."
+              : "Não foi possível carregar as respostas."
+          }
+          aoTentar={() => void consulta.refetch()}
+        />
+      );
+    }
+    const { resumo } = consulta.data;
+    return (
+      <>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            to={caminhoDaEdicaoDoFormulario(id)}
+            className="flex min-h-12 items-center gap-2 rounded-full border-2 border-tinta px-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta"
+          >
+            <Pencil aria-hidden className="size-5" />
+            Editar
+          </Link>
+          <ExcluirFormulario id={id} username={username} />
+        </div>
+        <p className="text-lg font-semibold">{quantosResponderam(resumo.estudantes)}</p>
+        <Resumo resumo={resumo} />
+      </>
+    );
+  }
+
+  return (
+    <TelaDaConta
+      titulo={(!naoEncontrado && consulta.data?.formulario.titulo) || "Formulário"}
+      voltarPara={CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO}
+    >
+      {conteudo()}
+    </TelaDaConta>
+  );
+}

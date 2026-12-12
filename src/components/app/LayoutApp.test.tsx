@@ -32,14 +32,14 @@ describe("barra inferior do estudante (RF-19, RF-21)", () => {
     const links = await abas();
     expect(links.map((link) => link.textContent)).toEqual([
       "Estatística",
-      "FAQ",
+      "Formulários",
       "Registro",
       "Calendário",
       "Feed",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/app/estudante/estatistica",
-      "/app/estudante/faq",
+      "/app/estudante/formularios",
       "/app/estudante/registro",
       "/app/estudante/calendario",
       "/app/estudante/feed",
@@ -47,10 +47,10 @@ describe("barra inferior do estudante (RF-19, RF-21)", () => {
   });
 
   it("marca só a aba aberta como atual", async () => {
-    abrir("/app/estudante/faq", "estudante");
+    abrir("/app/estudante/registro", "estudante");
     const links = await abas();
     const atuais = links.filter((link) => link.getAttribute("aria-current") === "page");
-    expect(atuais.map((link) => link.textContent)).toEqual(["FAQ"]);
+    expect(atuais.map((link) => link.textContent)).toEqual(["Registro"]);
   });
 
   it("cada aba tem um ícone", async () => {

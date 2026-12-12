@@ -6,7 +6,6 @@ import {
   House,
   LayoutDashboard,
   Leaf,
-  Search,
   type LucideIcon,
 } from "lucide-react";
 import type { TipoUsuario } from "@/lib/api/tipos";
@@ -31,7 +30,13 @@ export const TELAS_DO_ESTUDANTE: readonly Aba[] = [
     rotulo: "Estatística",
     icone: ChartLine,
   },
-  { caminho: "faq", titulo: "FAQ", historia: "PLUS01", rotulo: "FAQ", icone: Search },
+  {
+    caminho: "formularios",
+    titulo: "Formulários",
+    historia: "US9/US10",
+    rotulo: "Formulários",
+    icone: ClipboardList,
+  },
   {
     caminho: "registro",
     titulo: "Registro diário",

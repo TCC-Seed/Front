@@ -1,14 +1,15 @@
 import { useState } from "react";
+import TelaDaConta from "@/components/conta/TelaDaConta";
 import PerguntaDoFaq from "@/components/faq/PerguntaDoFaq";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
 import { filtrarPerguntas, PERGUNTAS } from "@/lib/faq/perguntas";
+import { CAMINHO_DO_REGISTRO } from "@/lib/historico/caminhos";
 
 export default function FaqPage() {
   const [busca, setBusca] = useState("");
   const encontradas = filtrarPerguntas(PERGUNTAS, busca);
   return (
-    <section className="flex flex-col gap-6 pt-4">
-      <h1 className="font-titulo text-2xl font-bold">Perguntas frequentes</h1>
+    <TelaDaConta titulo="Perguntas frequentes" voltarPara={CAMINHO_DO_REGISTRO}>
       <CampoDeTexto
         rotulo="Buscar"
         name="busca"
@@ -26,6 +27,6 @@ export default function FaqPage() {
       ) : (
         <output>Nenhuma pergunta com “{busca.trim()}”.</output>
       )}
-    </section>
+    </TelaDaConta>
   );
 }
