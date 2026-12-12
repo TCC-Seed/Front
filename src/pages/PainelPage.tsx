@@ -2,6 +2,7 @@ import { useState } from "react";
 import Carregando from "@/components/estado/Carregando";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import Vazio from "@/components/estado/Vazio";
+import ExportarDados from "@/components/painel/ExportarDados";
 import ContagemDoPeriodo from "@/components/painel/ContagemDoPeriodo";
 import GraficoDaEvolucao from "@/components/painel/GraficoDaEvolucao";
 import ListaDeAnotacoes from "@/components/painel/ListaDeAnotacoes";
@@ -35,6 +36,7 @@ export default function PainelPage() {
       ) : (
         <ConteudoDoPainel key={`${periodo.dataInicio}`} dados={consulta.data} periodo={periodo} />
       )}
+      <ExportarDados />
     </section>
   );
 }
