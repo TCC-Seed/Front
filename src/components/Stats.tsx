@@ -16,55 +16,20 @@ const ITEMS = [
 
 export default function Stats() {
   return (
-    <section
-      style={{
-        padding: "80px 24px",
-        borderTop: "1px solid #2a3540",
-        borderBottom: "1px solid #2a3540",
-      }}
-    >
-      <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-        <div
-          className="stats-grid"
-          style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "40px" }}
-        >
-          {ITEMS.map((item, i) => (
-            <FadeIn key={i} delay={i * 120}>
-              <div style={{ textAlign: "center", padding: "24px" }}>
-                <div
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "clamp(36px, 4.5vw, 60px)",
-                    fontWeight: 700,
-                    color: "#4ade80",
-                    letterSpacing: "-0.03em",
-                    marginBottom: "12px",
-                  }}
-                >
-                  {item.number}
-                </div>
-                <p
-                  style={{
-                    fontFamily: "var(--font-body)",
-                    fontSize: "15px",
-                    color: "#a8bfb0",
-                    lineHeight: 1.6,
-                    marginBottom: "8px",
-                  }}
-                >
-                  {item.label}
-                </p>
-                <span
-                  style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "#6b8a99" }}
-                >
-                  {item.source}
-                </span>
+    <section className="bg-white px-6 pt-8 pb-16">
+      <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-3">
+        {ITEMS.map((item, i) => (
+          <FadeIn key={item.number} delay={i * 120}>
+            <div className="h-full rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-tinta/10">
+              <div className="mb-3 font-titulo text-5xl font-bold text-menta-escuro">
+                {item.number}
               </div>
-            </FadeIn>
-          ))}
-        </div>
+              <p className="mb-2 leading-relaxed text-tinta/80">{item.label}</p>
+              <span className="text-sm text-tinta/60">{item.source}</span>
+            </div>
+          </FadeIn>
+        ))}
       </div>
-      <style>{`@media (max-width: 640px) { .stats-grid { grid-template-columns: 1fr !important; } }`}</style>
     </section>
   );
 }

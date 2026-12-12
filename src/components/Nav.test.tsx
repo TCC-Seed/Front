@@ -29,7 +29,7 @@ describe("navegação da landing", () => {
     expect(screen.getAllByRole("link", { name: "Problema" })).toHaveLength(1);
   });
 
-  it("altera a aparência após rolar e redefine os estilos dos links ao sair com o ponteiro", () => {
+  it("marca o cabeçalho depois de rolar a página", () => {
     const scrollY = vi.spyOn(window, "scrollY", "get").mockReturnValue(60);
     render(
       <MemoryRouter>
@@ -37,17 +37,11 @@ describe("navegação da landing", () => {
       </MemoryRouter>,
     );
     const cabecalho = screen.getByRole("banner");
-    fireEvent.scroll(window);
-    expect(cabecalho).toHaveStyle({
-      background: "rgba(13,17,23,0.92)",
-      backdropFilter: "blur(12px)",
-    });
+    expect(cabecalho).not.toHaveAttribute("data-rolado");
 
-    const sobre = screen.getByRole("link", { name: "Sobre" });
-    fireEvent.mouseEnter(sobre);
-    expect(sobre).toHaveStyle({ color: "rgb(74, 222, 128)" });
-    fireEvent.mouseLeave(sobre);
-    expect(sobre).toHaveStyle({ color: "rgb(168, 191, 176)" });
+    fireEvent.scroll(window);
+
+    expect(cabecalho).toHaveAttribute("data-rolado", "true");
     scrollY.mockRestore();
   });
 });

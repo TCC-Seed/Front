@@ -1,3 +1,4 @@
+import Secao from "./ui/Secao";
 import FadeIn from "./ui/FadeIn";
 
 const STEPS = [
@@ -30,145 +31,29 @@ const STEPS = [
 
 export default function Methodology() {
   return (
-    <section id="metodologia" style={{ padding: "120px 24px" }}>
-      <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-        <FadeIn>
-          <div style={{ maxWidth: "600px", marginBottom: "72px" }}>
-            <span
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: "12px",
-                color: "#4ade80",
-                letterSpacing: "0.1em",
-                display: "block",
-                marginBottom: "16px",
-              }}
-            >
-              03 / METODOLOGIA
-            </span>
-            <h2
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "clamp(28px, 4vw, 52px)",
-                fontWeight: 600,
-                letterSpacing: "-0.025em",
-                color: "#e8f0ea",
-                lineHeight: 1.1,
-                marginBottom: "20px",
-              }}
-            >
-              Pesquisa aplicada, etapa a etapa.
-            </h2>
-            <p
-              style={{
-                fontFamily: "var(--font-body)",
-                fontSize: "17px",
-                color: "#a8bfb0",
-                lineHeight: 1.7,
-              }}
-            >
-              Uma abordagem metodológica rigorosa para garantir que o Seed seja construído sobre
-              evidências reais e necessidades genuínas.
-            </p>
-          </div>
-        </FadeIn>
-
-        <div style={{ position: "relative" }}>
-          <div
-            className="timeline-line"
-            style={{
-              position: "absolute",
-              left: "28px",
-              top: "24px",
-              bottom: "24px",
-              width: "1px",
-              background: "linear-gradient(to bottom, #4ade80, #2dd4bf, transparent)",
-            }}
-          />
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            {STEPS.map((step, i) => (
-              <FadeIn key={i} delay={i * 100}>
-                <div
-                  className="timeline-item"
-                  style={{
-                    display: "flex",
-                    gap: "32px",
-                    padding: "24px 0 24px 80px",
-                    position: "relative",
-                  }}
-                >
-                  <div
-                    className="timeline-dot"
-                    style={{
-                      position: "absolute",
-                      left: "14px",
-                      top: "28px",
-                      width: "28px",
-                      height: "28px",
-                      borderRadius: "50%",
-                      background: "#0d1117",
-                      border: "1.5px solid #4ade80",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: "8px",
-                        height: "8px",
-                        borderRadius: "50%",
-                        background: "#4ade80",
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <span
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        fontSize: "11px",
-                        color: "#4ade80",
-                        letterSpacing: "0.08em",
-                      }}
-                    >
-                      {step.num}
-                    </span>
-                    <h3
-                      style={{
-                        fontFamily: "var(--font-body)",
-                        fontSize: "20px",
-                        fontWeight: 600,
-                        color: "#e8f0ea",
-                        margin: "6px 0 10px",
-                      }}
-                    >
-                      {step.title}
-                    </h3>
-                    <p
-                      style={{
-                        fontFamily: "var(--font-body)",
-                        fontSize: "15px",
-                        color: "#a8bfb0",
-                        lineHeight: 1.7,
-                        maxWidth: "540px",
-                      }}
-                    >
-                      {step.desc}
-                    </p>
-                  </div>
+    <Secao
+      id="metodologia"
+      rotulo="03 · Metodologia"
+      titulo="Pesquisa aplicada, etapa a etapa."
+      texto="Uma abordagem metodológica rigorosa para garantir que o Seed seja construído sobre evidências reais e necessidades genuínas."
+    >
+      <ol className="relative space-y-4 before:absolute before:top-6 before:bottom-6 before:left-6 before:w-0.5 before:bg-menta">
+        {STEPS.map((step, i) => (
+          <li key={step.num}>
+            <FadeIn delay={i * 100}>
+              <div className="relative flex gap-5">
+                <span className="z-10 grid size-12 shrink-0 place-items-center rounded-full bg-menta font-titulo font-bold text-tinta">
+                  {step.num}
+                </span>
+                <div className="flex-1 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-tinta/10">
+                  <h3 className="mb-2 text-xl font-semibold text-tinta">{step.title}</h3>
+                  <p className="max-w-2xl leading-relaxed text-tinta/80">{step.desc}</p>
                 </div>
-              </FadeIn>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <style>{`
-        @media (max-width: 600px) {
-          .timeline-line, .timeline-dot { display: none !important; }
-          .timeline-item { padding-left: 0 !important; }
-        }
-      `}</style>
-    </section>
+              </div>
+            </FadeIn>
+          </li>
+        ))}
+      </ol>
+    </Secao>
   );
 }
