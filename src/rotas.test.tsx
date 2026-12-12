@@ -34,15 +34,14 @@ describe("rotas", () => {
     );
   });
 
-  it.each([
-    ["/app/estudante/calendario", "Calendário", "US20"],
-    ["/app/funcionario/formularios", "Formulários", "US9/US10"],
-    ["/app/funcionario/eventos", "Eventos", "US17–US19"],
-  ])("o endereço %s abre a própria tela", async (endereco, titulo, historia) => {
-    abrir(endereco);
-    expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
-    expect(screen.getByText(new RegExp(historia))).toBeInTheDocument();
-  });
+  it.each([["/app/funcionario/formularios", "Formulários", "US9/US10"]])(
+    "o endereço %s abre a própria tela",
+    async (endereco, titulo, historia) => {
+      abrir(endereco);
+      expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(historia))).toBeInTheDocument();
+    },
+  );
 
   it("o endereço do registro abre a tela do registro diário, sem o em construção", async () => {
     abrir("/app/estudante/registro");

@@ -3,6 +3,8 @@ import type { Evento } from "@/lib/api/eventos";
 import {
   diasDoEvento,
   eventosPorDia,
+  filtrarEventosPorSecao,
+  mesDoEndereco,
   MAXIMO_DE_DIAS_DO_EVENTO,
   mesVizinho,
   nomeDoMes,
@@ -103,5 +105,23 @@ describe("proximosEventos", () => {
       evento(4, "2026-12-09"),
     ];
     expect(proximosEventos(lista, "2026-12-09").map(({ id }) => id)).toEqual([2, 4, 1]);
+  });
+});
+
+describe("mesDoEndereco", () => {
+  it("aceita AAAA-MM e cai no mês de hoje com valor ausente ou inválido", () => {
+    expect(mesDoEndereco("2027-02", "2026-12-09")).toBe("2027-02");
+    expect(mesDoEndereco(null, "2026-12-09")).toBe("2026-12");
+    expect(mesDoEndereco("2026-13", "2026-12-09")).toBe("2026-12");
+    expect(mesDoEndereco("dezembro", "2026-12-09")).toBe("2026-12");
+  });
+});
+
+describe("filtrarEventosPorSecao", () => {
+  it("sem seção devolve todos; com seção, só os que a têm", () => {
+    const sono = { ...evento(1, "2026-12-10"), categorias: ["Sono e descanso"] };
+    const agua = { ...evento(2, "2026-12-11"), categorias: ["Hidratação"] };
+    expect(filtrarEventosPorSecao([sono, agua], null)).toEqual([sono, agua]);
+    expect(filtrarEventosPorSecao([sono, agua], "Hidratação")).toEqual([agua]);
   });
 });

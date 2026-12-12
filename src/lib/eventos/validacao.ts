@@ -14,6 +14,10 @@ export type ErrosDoEvento = Partial<Record<keyof RascunhoDoEvento, string>>;
 
 const LINK_VALIDO = /^https?:\/\/\S+$/;
 
+export function linkSeguro(link: string): boolean {
+  return LINK_VALIDO.test(link.trim());
+}
+
 export function validarEvento(rascunho: RascunhoDoEvento): ErrosDoEvento {
   const erros: ErrosDoEvento = {};
   const titulo = rascunho.titulo.trim();
@@ -30,7 +34,7 @@ export function validarEvento(rascunho: RascunhoDoEvento): ErrosDoEvento {
   ) {
     erros.dataFim = "A data de fim não pode ser antes do início.";
   }
-  if (link !== "" && !LINK_VALIDO.test(link)) {
+  if (link !== "" && !linkSeguro(link)) {
     erros.link = "O link precisa começar com http:// ou https://.";
   }
   if (rascunho.secoes.length === 0) erros.secoes = "Marque ao menos uma seção.";

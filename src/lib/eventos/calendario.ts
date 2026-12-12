@@ -84,3 +84,14 @@ export function nomeDoMes(mes: string): string {
   const nome = NOME_DO_MES.format(paraDate(`${mes}-01`));
   return nome.charAt(0).toLocaleUpperCase("pt-BR") + nome.slice(1);
 }
+
+const MES_VALIDO = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export function mesDoEndereco(valor: string | null, hoje: string): string {
+  return valor !== null && MES_VALIDO.test(valor) ? valor : mesDe(hoje);
+}
+
+export function filtrarEventosPorSecao(eventos: readonly Evento[], secao: string | null): Evento[] {
+  if (secao === null) return [...eventos];
+  return eventos.filter(({ categorias }) => categorias.includes(secao));
+}
