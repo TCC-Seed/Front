@@ -73,7 +73,7 @@ export const PERGUNTAS: readonly Pergunta[] = [
     pergunta: "Como apago um registro ou a minha conta?",
     paragrafos: [
       "Para apagar o registro de um dia, abra a Estatística, toque no dia em Meus registros e escolha Excluir registro.",
-      "Para apagar a conta, abra Minha conta e escolha Excluir conta. Apagamos o cadastro, os registros, as anotações e as respostas.",
+      "Para apagar a conta, toque na bolinha com a sua inicial, no topo à direita, e escolha Excluir conta. Apagamos o cadastro, os registros, as anotações e as respostas.",
     ],
     links: [IR_A_ESTATISTICA, { texto: "Ir a Minha conta", para: CAMINHO_DA_CONTA }],
   },

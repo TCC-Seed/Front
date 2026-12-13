@@ -11,7 +11,7 @@ export default function LayoutApp() {
   useCorDoTema(COR_DO_TEMA);
   return (
     <div className="flex min-h-dvh flex-col bg-white font-texto text-tinta">
-      <Cabecalho username={username} comFaq={tipo === "ESTUDANTE"} />
+      <Cabecalho tipo={tipo} username={username} />
       {tipo === "ESTUDANTE" && <SincronizadorDoRegistro username={username} />}
       <main className="mx-auto w-full max-w-(--breakpoint-sm) flex-1 px-4 pb-6">
         <Outlet context={{ tipo, username } satisfies Sessao} />
