@@ -60,12 +60,13 @@ describe("FAQ do estudante (RF-1 a RF-5)", () => {
 
   it("leva às telas citadas nas respostas", async () => {
     abrirNaConta(FAQ, "estudante");
-    const resposta = await abrirPergunta("Como apago um registro ou a minha conta?");
+    const resposta = await abrirPergunta("Posso apagar um registro ou a minha conta?");
     expect(resposta.getByRole("link", { name: "Ir a Minha conta" })).toHaveAttribute(
       "href",
       "/app/conta",
     );
-    expect(resposta.getByRole("link", { name: "Ir à Estatística" })).toHaveAttribute(
+    const evolucao = await abrirPergunta("Como acompanho a minha evolução?");
+    expect(evolucao.getByRole("link", { name: "Ir à Estatística" })).toHaveAttribute(
       "href",
       "/app/estudante/estatistica",
     );

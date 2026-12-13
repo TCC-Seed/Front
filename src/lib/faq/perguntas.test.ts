@@ -22,7 +22,7 @@ describe("PERGUNTAS", () => {
       "Quem vê os meus registros?",
       "E se eu estiver sem internet?",
       "Como acompanho a minha evolução?",
-      "Como apago um registro ou a minha conta?",
+      "Posso apagar um registro ou a minha conta?",
     ]);
   });
 

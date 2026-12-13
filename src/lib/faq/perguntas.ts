@@ -64,18 +64,18 @@ export const PERGUNTAS: readonly Pergunta[] = [
   {
     pergunta: "Como acompanho a minha evolução?",
     paragrafos: [
-      "Na aba Estatística, escolha a seção e o período (7, 30 ou 100 dias) para ver o gráfico e quantos dias você ficou em cada carinha.",
+      "Na aba Estatística, escolha o período (7, 30 ou 100 dias): no topo aparece a média de cada seção, de 1 a 5. Escolha uma seção para ver o gráfico e quantos dias você ficou em cada carinha.",
       "Logo abaixo, em Meus registros, estão todos os dias que você registrou.",
     ],
     links: [IR_A_ESTATISTICA],
   },
   {
-    pergunta: "Como apago um registro ou a minha conta?",
+    pergunta: "Posso apagar um registro ou a minha conta?",
     paragrafos: [
-      "Para apagar o registro de um dia, abra a Estatística, toque no dia em Meus registros e escolha Excluir registro.",
+      "Um registro não se apaga sozinho: os dias registrados formam o seu histórico. No dia de hoje, dá para mudar o registro quantas vezes quiser.",
       "Para apagar a conta, toque na bolinha com a sua inicial, no topo à direita, e escolha Excluir conta. Apagamos o cadastro, os registros, as anotações e as respostas.",
     ],
-    links: [IR_A_ESTATISTICA, { texto: "Ir a Minha conta", para: CAMINHO_DA_CONTA }],
+    links: [{ texto: "Ir a Minha conta", para: CAMINHO_DA_CONTA }],
   },
 ];
 
