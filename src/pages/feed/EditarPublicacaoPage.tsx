@@ -6,7 +6,12 @@ import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import Vazio from "@/components/estado/Vazio";
 import FormularioDaPublicacao from "@/components/feed/FormularioDaPublicacao";
 import { ErroApi } from "@/lib/api/erros";
-import { atualizarPublicacao, buscarPublicacao, type Publicacao } from "@/lib/api/publicacoes";
+import {
+  atualizarPublicacao,
+  buscarPublicacao,
+  enderecoDaImagem,
+  type Publicacao,
+} from "@/lib/api/publicacoes";
 import type { Sessao } from "@/lib/api/tipos";
 import { CAMINHO_DO_FEED_DO_FUNCIONARIO, chaveDaPublicacao } from "@/lib/feed/caminhos";
 import type { RascunhoDaPublicacao } from "@/lib/feed/publicacoes";
@@ -38,6 +43,7 @@ function Edicao({ publicacao, username }: { publicacao: Publicacao; username: st
       rotuloDoEnviar="Salvar"
       rotuloEnviando="Salvando…"
       avisoDeSucesso="Publicação atualizada."
+      imagemAtual={enderecoDaImagem(publicacao)}
       salvar={salvar}
     />
   );

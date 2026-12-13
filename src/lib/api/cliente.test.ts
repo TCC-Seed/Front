@@ -141,6 +141,17 @@ describe("cliente HTTP", () => {
     expect(JSON.parse(capturadas[0].corpo)).toEqual({ username: "ana", senha: "x" });
   });
 
+  it("manda o corpo binário como está, com o tipo do arquivo", async () => {
+    const capturadas = capturar(
+      "put",
+      "/api-seed/x",
+      () => new HttpResponse(null, { status: 204 }),
+    );
+    await api("/x", { metodo: "PUT", corpo: new Blob(["bytes"], { type: "image/jpeg" }) });
+    expect(capturadas[0].cabecalhos.get("Content-Type")).toBe("image/jpeg");
+    expect(capturadas[0].corpo).toBe("bytes");
+  });
+
   it("sem corpo, não manda Content-Type", async () => {
     const capturadas = capturar(
       "post",
