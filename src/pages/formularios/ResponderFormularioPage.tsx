@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck } from "lucide-react";
+import { Lock, ShieldCheck } from "lucide-react";
 import { useRef, useState, type SubmitEvent } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router";
 import TelaDaConta from "@/components/conta/TelaDaConta";
@@ -28,9 +28,13 @@ import {
   respostaMaisRecente,
   type RascunhoDasRespostas,
 } from "@/lib/formularios/respostas";
+import { aceitaRespostas, situacaoDoPrazo } from "@/lib/formularios/situacao";
 
 function mensagemDoEnvio(erro: unknown) {
   if (erro instanceof ErroDeRede) return "Sem conexão. Conecte-se para enviar.";
+  if (erro instanceof ErroApi && erro.status === 409) {
+    return "O formulário não aceita mais respostas.";
+  }
   return "Não foi possível enviar agora. Tente de novo.";
 }
 
@@ -47,6 +51,8 @@ function Respostas({ formulario, anterior, username }: Props) {
     rascunhoDaResposta(anterior),
   );
   const [semResposta, setSemResposta] = useState(false);
+  const aberto = aceitaRespostas(formulario);
+  const prazo = situacaoDoPrazo(formulario);
   const enviando = useRef(false);
 
   const envio = useMutation({
@@ -68,7 +74,7 @@ function Respostas({ formulario, anterior, username }: Props) {
 
   function aoEnviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
-    if (enviando.current) return;
+    if (enviando.current || !aberto) return;
     const itens = itensDoRascunho(formulario, rascunho);
     setSemResposta(itens.length === 0);
     if (itens.length === 0) return;
@@ -82,6 +88,14 @@ function Respostas({ formulario, anterior, username }: Props) {
         <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
         Suas respostas chegam à IES sem o seu nome.
       </p>
+      {aberto ? (
+        prazo && <p className="font-semibold text-tinta/80">{prazo}</p>
+      ) : (
+        <p className="flex items-start gap-2 rounded-xl bg-tinta/5 px-4 py-3 font-semibold">
+          <Lock aria-hidden className="mt-0.5 size-5 shrink-0" />
+          Este formulário não aceita mais respostas.
+        </p>
+      )}
       <form noValidate onSubmit={aoEnviar} className="flex flex-col gap-6">
         {formulario.perguntas.map((pergunta) => (
           <MolduraDoCampo key={pergunta.id} rotulo={pergunta.enunciado}>
@@ -90,6 +104,7 @@ function Respostas({ formulario, anterior, username }: Props) {
                 {...propsDoControle}
                 name={`pergunta-${pergunta.id}`}
                 rows={3}
+                readOnly={!aberto}
                 value={rascunho[pergunta.id] ?? ""}
                 onChange={(evento) =>
                   setRascunho((atual) => ({ ...atual, [pergunta.id]: evento.target.value }))
@@ -109,13 +124,15 @@ function Respostas({ formulario, anterior, username }: Props) {
             {mensagemDoEnvio(envio.error)}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={envio.isPending}
-          className="min-h-12 rounded-full bg-menta px-6 font-bold text-tinta shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-menta-escuro disabled:opacity-70"
-        >
-          {envio.isPending ? "Enviando…" : anterior ? "Salvar" : "Enviar"}
-        </button>
+        {aberto && (
+          <button
+            type="submit"
+            disabled={envio.isPending}
+            className="min-h-12 rounded-full bg-menta px-6 font-bold text-tinta shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-menta-escuro disabled:opacity-70"
+          >
+            {envio.isPending ? "Enviando…" : anterior ? "Salvar" : "Enviar"}
+          </button>
+        )}
       </form>
     </>
   );

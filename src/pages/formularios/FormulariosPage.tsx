@@ -20,12 +20,15 @@ import {
   chaveDosFormularios,
 } from "@/lib/formularios/caminhos";
 import { ordenarParaOEstudante } from "@/lib/formularios/respostas";
+import { aceitaRespostas, situacaoDoPrazo } from "@/lib/formularios/situacao";
 
 const SITUACAO: Readonly<Record<SituacaoDaResposta, { rotulo: string; classes: string }>> = {
   nao_respondido: { rotulo: "Responder", classes: "bg-menta text-tinta" },
   incompleto: { rotulo: "Incompleto", classes: "bg-amber-100 text-tinta" },
   preenchido: { rotulo: "Respondido", classes: "bg-tinta/10 text-tinta" },
 };
+
+const ENCERRADO = { rotulo: "Encerrado", classes: "bg-tinta/10 text-tinta" };
 
 export function avisoDosFormularios(estado: unknown): string | null {
   if (typeof estado !== "object" || estado === null) return null;
@@ -46,7 +49,12 @@ function ListaDeFormularios({ formularios, funcionario }: PropsDaLista) {
   return (
     <ul aria-label="Formulários" className="flex flex-col gap-3">
       {formularios.map((formulario) => {
-        const situacao = SITUACAO[formulario.statusResposta] ?? SITUACAO.nao_respondido;
+        const respondido = SITUACAO[formulario.statusResposta] ?? SITUACAO.nao_respondido;
+        const situacao =
+          !aceitaRespostas(formulario) && formulario.statusResposta !== "preenchido"
+            ? ENCERRADO
+            : respondido;
+        const prazo = situacaoDoPrazo(formulario);
         return (
           <li key={formulario.id}>
             <Link
@@ -62,6 +70,7 @@ function ListaDeFormularios({ formularios, funcionario }: PropsDaLista) {
                 <span className="text-sm text-tinta/80">
                   {quantasPerguntas(formulario.quantidadePerguntas)}
                 </span>
+                {prazo && <span className="text-sm font-semibold text-tinta/80">{prazo}</span>}
               </span>
               {!funcionario && (
                 <span

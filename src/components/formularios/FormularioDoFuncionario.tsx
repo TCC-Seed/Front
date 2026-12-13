@@ -2,14 +2,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Lock, Plus, X } from "lucide-react";
 import { useRef, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
+import BotaoDeLimpar from "@/components/formulario/BotaoDeLimpar";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
 import type { PedidoDeFormulario } from "@/lib/api/formularios";
 import { useFocoNoErro } from "@/lib/conta/useFocoNoErro";
+import { hojeEmBrasilia } from "@/lib/datas/brasilia";
 import {
   CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO,
   chaveDosFormularios,
 } from "@/lib/formularios/caminhos";
+import { erroDoPrazo } from "@/lib/formularios/situacao";
 import {
   temErros,
   validarFormulario,
@@ -39,8 +42,12 @@ function mensagemGeral(erro: unknown) {
 
 function errosDaApi(erro: unknown): ErrosDoFormulario {
   if (!(erro instanceof ErroApi)) return {};
-  const { titulo, perguntas } = erro.campos;
-  return { ...(titulo && { titulo }), ...(perguntas && { perguntas }) };
+  const { titulo, perguntas, prazo } = erro.campos;
+  return {
+    ...(titulo && { titulo }),
+    ...(perguntas && { perguntas }),
+    ...(prazo && { prazo }),
+  };
 }
 
 const BOTAO_PEQUENO =
@@ -58,6 +65,9 @@ export default function FormularioDoFuncionario({
   const clienteDeConsultas = useQueryClient();
   const proximaChave = useRef(inicial.perguntas.length);
   const [titulo, setTitulo] = useState(inicial.titulo);
+  const prazoSalvo = inicial.prazo ?? "";
+  const [prazo, setPrazo] = useState(prazoSalvo);
+  const hoje = hojeEmBrasilia();
   const [perguntas, setPerguntas] = useState<PerguntaNoEditor[]>(() =>
     inicial.perguntas.map((texto, chave) => ({ chave, texto })),
   );
@@ -119,6 +129,8 @@ export default function FormularioDoFuncionario({
     if (enviando.current) return;
     const rascunho = { titulo, perguntas: perguntas.map(({ texto }) => texto) };
     const errosDoRascunho = validarFormulario(rascunho);
+    const problemaNoPrazo = erroDoPrazo(prazo, hoje, prazoSalvo);
+    if (problemaNoPrazo) errosDoRascunho.prazo = problemaNoPrazo;
     setErros(errosDoRascunho);
     if (temErros(errosDoRascunho)) {
       focarNoErro();
@@ -128,6 +140,7 @@ export default function FormularioDoFuncionario({
     gravacao.mutate({
       titulo: titulo.trim(),
       perguntas: rascunho.perguntas.map((texto) => ({ enunciado: texto.trim() })),
+      prazo: prazo || null,
     });
   }
 
@@ -145,6 +158,32 @@ export default function FormularioDoFuncionario({
           setErros(({ titulo: _titulo, ...resto }) => resto);
         }}
       />
+      <div className="flex flex-col gap-1">
+        <CampoDeTexto
+          rotulo="Aceita respostas até (opcional)"
+          name="prazo"
+          type="date"
+          min={prazoSalvo && prazoSalvo < hoje ? prazoSalvo : hoje}
+          value={prazo}
+          erro={erros.prazo}
+          onChange={(evento) => {
+            setPrazo(evento.target.value);
+            setErros(({ prazo: _prazo, ...resto }) => resto);
+          }}
+        />
+        {prazo && (
+          <BotaoDeLimpar
+            rotulo="Limpar o prazo"
+            aoLimpar={() => {
+              setPrazo("");
+              setErros(({ prazo: _prazo, ...resto }) => resto);
+            }}
+          />
+        )}
+        <p className="text-sm text-tinta/80">
+          Sem prazo, o formulário aceita respostas até você encerrar.
+        </p>
+      </div>
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-2 font-titulo text-xl font-bold">Perguntas</legend>
         {travadas ? (

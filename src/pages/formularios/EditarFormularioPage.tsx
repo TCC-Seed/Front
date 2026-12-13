@@ -37,11 +37,15 @@ export default function EditarFormularioPage() {
         />
       );
     }
-    const { titulo, perguntas } = formulario.data;
+    const { titulo, perguntas, prazo } = formulario.data;
     return (
       <FormularioDoFuncionario
         username={username}
-        inicial={{ titulo, perguntas: perguntas.map(({ enunciado }) => enunciado) }}
+        inicial={{
+          titulo,
+          perguntas: perguntas.map(({ enunciado }) => enunciado),
+          prazo: prazo ?? "",
+        }}
         travadas
         rotuloDoEnviar="Salvar"
         avisoDeSucesso="Formulário atualizado."

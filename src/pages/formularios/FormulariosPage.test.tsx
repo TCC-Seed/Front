@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -50,13 +50,17 @@ function resposta(
   };
 }
 
-function apiDoEstudante(lista: ResumoDoFormulario[], minhas: RespostaDoFormulario[] = []) {
+function apiDoEstudante(
+  lista: ResumoDoFormulario[],
+  minhas: RespostaDoFormulario[] = [],
+  formulario: FormularioPersonalizado = PROVAS,
+) {
   const corpos: Array<{ metodo: string; url: string; corpo: unknown }> = [];
   const manipuladores = [
     http.get(API_ESTUDANTE, () => HttpResponse.json(lista)),
     http.get(`${API_ESTUDANTE}/:id`, ({ params }) =>
-      Number(params.id) === PROVAS.id
-        ? HttpResponse.json(PROVAS)
+      Number(params.id) === formulario.id
+        ? HttpResponse.json(formulario)
         : new HttpResponse(null, { status: 404 }),
     ),
     http.get(`${API_ESTUDANTE}/:id/respostas`, () => HttpResponse.json(minhas)),
@@ -92,11 +96,14 @@ function apiDoFuncionario(
     http.get(API_FUNCIONARIO, () =>
       HttpResponse.json(
         pagina(
-          lista.map(({ id, titulo, perguntas }) => ({
+          lista.map(({ id, titulo, perguntas, prazo, encerradoEm, aceitaRespostas }) => ({
             id,
             titulo,
             quantidadePerguntas: perguntas.length,
             statusResposta: "nao_respondido",
+            prazo,
+            encerradoEm,
+            aceitaRespostas,
           })),
         ),
       ),
@@ -127,6 +134,15 @@ function apiDoFuncionario(
       corpos.push({ metodo: "PUT", corpo });
       if (respostaDaEscrita) return respostaDaEscrita();
       return HttpResponse.json(PROVAS);
+    }),
+    http.post(`${API_FUNCIONARIO}/:id/encerrar`, ({ params }) => {
+      const posicao = lista.findIndex(({ id }) => id === Number(params.id));
+      const atual = lista[posicao];
+      if (!atual) return new HttpResponse(null, { status: 404 });
+      corpos.push({ metodo: "ENCERRAR", corpo: null });
+      const encerrado = { ...atual, encerradoEm: "2026-12-13T14:54:01", aceitaRespostas: false };
+      lista[posicao] = encerrado;
+      return HttpResponse.json(encerrado);
     }),
     http.delete(`${API_FUNCIONARIO}/:id`, ({ params }) => {
       excluidos.push(Number(params.id));
@@ -284,6 +300,7 @@ describe("formulários do funcionário (RF-3 a RF-7)", () => {
         corpo: {
           titulo: "Semana de provas",
           perguntas: [{ enunciado: "Como foi a semana?" }, { enunciado: "O que ajudaria?" }],
+          prazo: null,
         },
       },
     ]);
@@ -325,6 +342,7 @@ describe("formulários do funcionário (RF-3 a RF-7)", () => {
         corpo: {
           titulo: "Provas finais",
           perguntas: [{ enunciado: "Como foi a semana?" }, { enunciado: "O que ajudaria?" }],
+          prazo: null,
         },
       },
     ]);
@@ -408,5 +426,110 @@ describe("formulários do funcionário (RF-3 a RF-7)", () => {
     await usuario.dblClick(screen.getByRole("button", { name: "Salvar formulário" }));
     expect(await screen.findByText("Formulário criado.")).toBeVisible();
     expect(api.corpos).toHaveLength(1);
+  });
+});
+
+describe("prazo e encerramento do formulário (ajuste de 13/12)", () => {
+  const COM_PRAZO = { ...PROVAS, prazo: "2099-12-31", encerradoEm: null, aceitaRespostas: true };
+  const ENCERRADO = {
+    ...PROVAS,
+    prazo: null,
+    encerradoEm: "2026-12-13T14:54:01",
+    aceitaRespostas: false,
+  };
+
+  it("cria com prazo e recusa data passada sem chamar a API", async () => {
+    const api = apiDoFuncionario([]);
+    abrirNaConta(`${DO_FUNCIONARIO}/novo`, "funcionario", ...api.manipuladores);
+    const usuario = userEvent.setup();
+    await usuario.type(await screen.findByLabelText("Título"), "Provas");
+    await usuario.type(screen.getByLabelText("Pergunta 1"), "Como foi?");
+    const prazo = screen.getByLabelText("Aceita respostas até (opcional)");
+    fireEvent.change(prazo, { target: { value: "2020-01-01" } });
+    await usuario.click(screen.getByRole("button", { name: "Salvar formulário" }));
+    expect(await screen.findByText("Escolha hoje ou uma data futura.")).toBeVisible();
+    expect(api.corpos).toEqual([]);
+
+    fireEvent.change(prazo, { target: { value: "2099-12-31" } });
+    expect(screen.queryByText("Escolha hoje ou uma data futura.")).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Salvar formulário" }));
+    expect(await screen.findByText("Formulário criado.")).toBeVisible();
+    expect(api.corpos).toEqual([
+      {
+        metodo: "POST",
+        corpo: { titulo: "Provas", perguntas: [{ enunciado: "Como foi?" }], prazo: "2099-12-31" },
+      },
+    ]);
+  });
+
+  it("limpa o prazo já salvo", async () => {
+    const api = apiDoFuncionario([COM_PRAZO]);
+    abrirNaConta(`${DO_FUNCIONARIO}/1/editar`, "funcionario", ...api.manipuladores);
+    expect(await screen.findByLabelText("Aceita respostas até (opcional)")).toHaveValue(
+      "2099-12-31",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Limpar o prazo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("Formulário atualizado.")).toBeVisible();
+    expect(api.corpos).toEqual([
+      expect.objectContaining({ metodo: "PUT", corpo: expect.objectContaining({ prazo: null }) }),
+    ]);
+  });
+
+  it("a lista do funcionário mostra o prazo e o encerrado", async () => {
+    abrirNaConta(
+      DO_FUNCIONARIO,
+      "funcionario",
+      ...apiDoFuncionario([COM_PRAZO, { ...ENCERRADO, id: 2, titulo: "Fechado" }]).manipuladores,
+    );
+    expect(await screen.findByText("Aceita respostas até 31/12")).toBeVisible();
+    expect(screen.getByText("Encerrado em 13/12")).toBeVisible();
+  });
+
+  it("encerra depois de confirmar e o botão some", async () => {
+    const api = apiDoFuncionario([COM_PRAZO]);
+    abrirNaConta(`${DO_FUNCIONARIO}/1`, "funcionario", ...api.manipuladores);
+    expect(await screen.findByText("Aceita respostas até 31/12")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Encerrar agora" }));
+    const dialogo = screen.getByRole("dialog", { name: "Encerrar o formulário?" });
+    expect(dialogo).toHaveTextContent("Não dá para desfazer.");
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Encerrar" }));
+    expect(
+      await screen.findByText("Encerrado em 13/12. Os estudantes não respondem mais."),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Encerrar agora" })).not.toBeInTheDocument();
+    expect(api.corpos).toEqual([{ metodo: "ENCERRAR", corpo: null }]);
+  });
+
+  it("encerrado, a estudante vê as respostas mas não envia", async () => {
+    const api = apiDoEstudante(
+      [{ ...resumo(1, "Semana de provas", "incompleto"), aceitaRespostas: false }],
+      [resposta(8, 7, ["Cansativa", null])],
+      ENCERRADO,
+    );
+    abrirNaConta(DO_ESTUDANTE, "estudante", ...api.manipuladores);
+    expect(await titulosDaLista()).toEqual(["Semana de provas2 perguntasEncerrado"]);
+    await userEvent.click(screen.getByRole("link", { name: /Semana de provas/ }));
+    expect(await screen.findByText("Este formulário não aceita mais respostas.")).toBeVisible();
+    expect(screen.getByLabelText("Como foi a semana?")).toHaveValue("Cansativa");
+    expect(screen.getByLabelText("Como foi a semana?")).toHaveAttribute("readonly");
+    expect(screen.queryByRole("button", { name: /Enviar|Salvar/ })).not.toBeInTheDocument();
+  });
+
+  it("se fechar enquanto a estudante escreve, avisa", async () => {
+    const api = apiDoEstudante([resumo(1, "Semana de provas", "nao_respondido")]);
+    abrirNaConta(
+      `${DO_ESTUDANTE}/1`,
+      "estudante",
+      http.post(`${API_ESTUDANTE}/:id/respostas`, () =>
+        HttpResponse.json({ status: 409 }, { status: 409 }),
+      ),
+      ...api.manipuladores,
+    );
+    await userEvent.type(await screen.findByLabelText("Como foi a semana?"), "Puxada");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "O formulário não aceita mais respostas.",
+    );
   });
 });
