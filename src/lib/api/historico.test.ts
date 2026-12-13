@@ -1,12 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { servidor } from "@/test/servidor";
-import {
-  buscarPaginaDeRegistros,
-  buscarRegistro,
-  buscarRegistrosDoPeriodo,
-  excluirRegistro,
-} from "./historico";
+import { buscarPaginaDeRegistros, buscarRegistro, buscarRegistrosDoPeriodo } from "./historico";
 
 const REGISTROS = "/api-seed/estudante/formularios-base/respostas";
 
@@ -52,7 +47,7 @@ describe("histórico na API", () => {
     expect(Object.fromEntries(pedida ?? [])).toEqual({ ordem: "desc", page: "2", size: "20" });
   });
 
-  it("busca e exclui um registro pelo id", async () => {
+  it("busca um registro pelo id", async () => {
     const excluidos: string[] = [];
     servidor.use(
       http.get(`${REGISTROS}/:id`, ({ params }) =>
@@ -64,7 +59,5 @@ describe("histórico na API", () => {
       }),
     );
     expect(await buscarRegistro(7)).toMatchObject({ id: 7 });
-    await excluirRegistro(7);
-    expect(excluidos).toEqual(["7"]);
   });
 });

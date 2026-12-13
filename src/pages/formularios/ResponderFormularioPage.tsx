@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Trash2 } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useRef, useState, type SubmitEvent } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router";
 import TelaDaConta from "@/components/conta/TelaDaConta";
 import Carregando from "@/components/estado/Carregando";
-import DialogoDeConfirmacao from "@/components/estado/DialogoDeConfirmacao";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import Vazio from "@/components/estado/Vazio";
 import MolduraDoCampo, { CLASSES_DA_CAIXA_DE_TEXTO } from "@/components/formulario/MolduraDoCampo";
@@ -13,7 +12,6 @@ import {
   atualizarResposta,
   buscarFormularioDoEstudante,
   enviarResposta,
-  excluirResposta,
   minhasRespostas,
   type FormularioPersonalizado,
   type RespostaDoFormulario,
@@ -36,67 +34,11 @@ function mensagemDoEnvio(erro: unknown) {
   return "Não foi possível enviar agora. Tente de novo.";
 }
 
-function mensagemDaExclusao(erro: unknown) {
-  if (erro instanceof ErroDeRede) return "Sem conexão. Conecte-se para excluir.";
-  return "Não foi possível excluir agora. Tente de novo.";
-}
-
 type Props = {
   formulario: FormularioPersonalizado;
   anterior: RespostaDoFormulario | null;
   username: string;
 };
-
-function ExcluirMinhaResposta({ formulario, anterior, username }: Props) {
-  const navegar = useNavigate();
-  const clienteDeConsultas = useQueryClient();
-  const dialogo = useRef<HTMLDialogElement>(null);
-  const excluindo = useRef(false);
-  const exclusao = useMutation({
-    mutationFn: () => excluirResposta(formulario.id, anterior?.id ?? 0),
-    onSuccess: async () => {
-      await navegar(CAMINHO_DOS_FORMULARIOS_DO_ESTUDANTE, {
-        replace: true,
-        state: { avisoDosFormularios: "Resposta excluída." },
-      });
-      await clienteDeConsultas.invalidateQueries({ queryKey: chaveDosFormularios(username) });
-    },
-    onSettled: () => {
-      excluindo.current = false;
-    },
-  });
-
-  function confirmar() {
-    if (excluindo.current) return;
-    excluindo.current = true;
-    exclusao.mutate();
-  }
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => dialogo.current?.showModal()}
-        className="mx-auto flex min-h-12 items-center gap-2 rounded-full border-2 border-red-700 px-6 font-semibold text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta"
-      >
-        <Trash2 aria-hidden className="size-5" />
-        Excluir minha resposta
-      </button>
-      <DialogoDeConfirmacao
-        dialogo={dialogo}
-        titulo="Excluir sua resposta?"
-        texto="As respostas deste formulário serão apagadas. Não dá para desfazer."
-        erro={exclusao.isError ? mensagemDaExclusao(exclusao.error) : undefined}
-        enviando={exclusao.isPending}
-        rotuloDoConfirmar="Excluir"
-        rotuloEnviando="Excluindo…"
-        perigo
-        aoConfirmar={confirmar}
-        aoFechar={() => exclusao.reset()}
-      />
-    </>
-  );
-}
 
 function Respostas({ formulario, anterior, username }: Props) {
   const navegar = useNavigate();
@@ -175,9 +117,6 @@ function Respostas({ formulario, anterior, username }: Props) {
           {envio.isPending ? "Enviando…" : anterior ? "Salvar" : "Enviar"}
         </button>
       </form>
-      {anterior && (
-        <ExcluirMinhaResposta formulario={formulario} anterior={anterior} username={username} />
-      )}
     </>
   );
 }
