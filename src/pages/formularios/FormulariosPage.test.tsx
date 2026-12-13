@@ -148,27 +148,15 @@ async function titulosDaLista() {
 }
 
 describe("navegação do estudante (RF-1, RF-2)", () => {
-  it("a lupa do cabeçalho abre a FAQ, que volta ao registro", async () => {
-    const app = abrirNaConta(DO_ESTUDANTE, "estudante", ...apiDoEstudante([]).manipuladores);
-    const cabecalho = await screen.findByRole("banner");
-    await userEvent.click(within(cabecalho).getByRole("link", { name: "Perguntas frequentes" }));
+  it("a FAQ continua no próprio endereço e volta ao registro", async () => {
+    abrirNaConta("/app/estudante/faq", "estudante", ...apiDoEstudante([]).manipuladores);
     expect(
       await screen.findByRole("heading", { level: 1, name: "Perguntas frequentes" }),
     ).toBeVisible();
-    expect(app.roteador.state.location.pathname).toBe("/app/estudante/faq");
     expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute(
       "href",
       "/app/estudante/registro",
     );
-  });
-
-  it("o funcionário não tem a lupa", async () => {
-    abrirNaConta(DO_FUNCIONARIO, "funcionario", ...apiDoFuncionario([]).manipuladores);
-    const cabecalho = await screen.findByRole("banner");
-    await screen.findByRole("heading", { level: 1, name: "Formulários" });
-    expect(
-      within(cabecalho).queryByRole("link", { name: "Perguntas frequentes" }),
-    ).not.toBeInTheDocument();
   });
 });
 

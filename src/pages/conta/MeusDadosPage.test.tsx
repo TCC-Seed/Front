@@ -82,7 +82,7 @@ describe("salvar (RF-6, RF-8)", () => {
     await usuario.clear(campo);
     await usuario.type(campo, "ana2");
     await usuario.click(screen.getByRole("button", { name: "Salvar" }));
-    expect(await screen.findByText("Conectado como ana2")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Conta de ana2" })).toBeInTheDocument();
     expect(corpos).toEqual([{ username: "ana2" }]);
     expect(lerPendentes("ana2")).toHaveLength(1);
     expect(lerPendentes("ana.silva")).toHaveLength(0);

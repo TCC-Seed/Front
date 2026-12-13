@@ -93,15 +93,12 @@ describe("barra inferior do funcionário (RF-20)", () => {
 });
 
 describe("cabeçalho (RF-18)", () => {
-  it("mostra as iniciais do username e o caminho para a conta", async () => {
+  it("mostra as iniciais do username na bolinha da conta", async () => {
     abrir("/app/estudante/registro", "estudante", "maria.silva");
     const cabecalho = await screen.findByRole("banner");
-    expect(within(cabecalho).getByText("MS")).toBeInTheDocument();
-    expect(within(cabecalho).getByText("Conectado como maria.silva")).toBeInTheDocument();
-    expect(within(cabecalho).getByRole("link", { name: "Minha conta" })).toHaveAttribute(
-      "href",
-      "/app/conta",
-    );
+    expect(
+      within(cabecalho).getByRole("button", { name: "Conta de maria.silva" }),
+    ).toHaveTextContent("MS");
   });
 
   it("a tela aberta fica no conteúdo principal, entre o cabeçalho e a barra", async () => {
