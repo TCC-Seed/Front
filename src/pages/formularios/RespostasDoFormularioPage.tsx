@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, ShieldCheck, Trash2 } from "lucide-react";
+import { Lock, Pencil, ShieldCheck, Trash2 } from "lucide-react";
 import { useRef } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router";
 import TelaDaConta from "@/components/conta/TelaDaConta";
@@ -8,7 +8,11 @@ import DialogoDeConfirmacao from "@/components/estado/DialogoDeConfirmacao";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import Vazio from "@/components/estado/Vazio";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
-import { excluirFormulario, respostasDoFormulario } from "@/lib/api/formularios";
+import {
+  encerrarFormulario,
+  excluirFormulario,
+  respostasDoFormulario,
+} from "@/lib/api/formularios";
 import type { Sessao } from "@/lib/api/tipos";
 import {
   CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO,
@@ -17,6 +21,7 @@ import {
   chaveDosFormularios,
 } from "@/lib/formularios/caminhos";
 import { resumoAnonimo, type ResumoAnonimo } from "@/lib/formularios/respostas";
+import { aceitaRespostas, situacaoDoPrazo } from "@/lib/formularios/situacao";
 import { MINIMO_DE_ESTUDANTES } from "@/lib/painel/resumo";
 
 function quantosResponderam(estudantes: number) {
@@ -78,6 +83,58 @@ function ExcluirFormulario({ id, username }: { id: number; username: string }) {
         perigo
         aoConfirmar={confirmar}
         aoFechar={() => exclusao.reset()}
+      />
+    </>
+  );
+}
+
+function EncerrarFormulario({ id, username }: { id: number; username: string }) {
+  const clienteDeConsultas = useQueryClient();
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const encerrando = useRef(false);
+  const encerramento = useMutation({
+    mutationFn: () => encerrarFormulario(id),
+    onSuccess: async () => {
+      dialogo.current?.close();
+      await clienteDeConsultas.invalidateQueries({ queryKey: chaveDosFormularios(username) });
+    },
+    onSettled: () => {
+      encerrando.current = false;
+    },
+  });
+
+  function confirmar() {
+    if (encerrando.current) return;
+    encerrando.current = true;
+    encerramento.mutate();
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => dialogo.current?.showModal()}
+        className="flex min-h-12 items-center gap-2 rounded-full border-2 border-tinta px-6 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta"
+      >
+        <Lock aria-hidden className="size-5" />
+        Encerrar agora
+      </button>
+      <DialogoDeConfirmacao
+        dialogo={dialogo}
+        titulo="Encerrar o formulário?"
+        texto="Os estudantes não poderão mais responder nem mudar as respostas. Não dá para desfazer."
+        erro={
+          encerramento.isError
+            ? encerramento.error instanceof ErroDeRede
+              ? "Sem conexão. Conecte-se para encerrar."
+              : "Não foi possível encerrar agora. Tente de novo."
+            : undefined
+        }
+        enviando={encerramento.isPending}
+        rotuloDoConfirmar="Encerrar"
+        rotuloEnviando="Encerrando…"
+        aoConfirmar={confirmar}
+        aoFechar={() => encerramento.reset()}
       />
     </>
   );
@@ -153,7 +210,9 @@ export default function RespostasDoFormularioPage() {
         />
       );
     }
-    const { resumo } = consulta.data;
+    const { formulario, resumo } = consulta.data;
+    const prazo = situacaoDoPrazo(formulario);
+    const aberto = aceitaRespostas(formulario);
     return (
       <>
         <div className="flex flex-wrap gap-3">
@@ -164,8 +223,15 @@ export default function RespostasDoFormularioPage() {
             <Pencil aria-hidden className="size-5" />
             Editar
           </Link>
+          {aberto && <EncerrarFormulario id={id} username={username} />}
           <ExcluirFormulario id={id} username={username} />
         </div>
+        {prazo && (
+          <p className="flex items-start gap-2 rounded-xl bg-tinta/5 px-4 py-3 font-semibold">
+            <Lock aria-hidden className="mt-0.5 size-5 shrink-0" />
+            {aberto ? prazo : `${prazo}. Os estudantes não respondem mais.`}
+          </p>
+        )}
         <p className="text-lg font-semibold">{quantosResponderam(resumo.estudantes)}</p>
         <Resumo resumo={resumo} />
       </>

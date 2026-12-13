@@ -8,13 +8,27 @@ export type ResumoDoFormulario = {
   titulo: string;
   quantidadePerguntas: number;
   statusResposta: SituacaoDaResposta;
+  prazo?: string | null;
+  encerradoEm?: string | null;
+  aceitaRespostas?: boolean;
 };
 
 export type Pergunta = { id: number; enunciado: string };
 
-export type FormularioPersonalizado = { id: number; titulo: string; perguntas: Pergunta[] };
+export type FormularioPersonalizado = {
+  id: number;
+  titulo: string;
+  perguntas: Pergunta[];
+  prazo?: string | null;
+  encerradoEm?: string | null;
+  aceitaRespostas?: boolean;
+};
 
-export type PedidoDeFormulario = { titulo: string; perguntas: Array<{ enunciado: string }> };
+export type PedidoDeFormulario = {
+  titulo: string;
+  perguntas: Array<{ enunciado: string }>;
+  prazo: string | null;
+};
 
 export type ItemDaResposta = { idPergunta: number; enunciado: string; resposta: string | null };
 
@@ -51,6 +65,10 @@ export function criarFormulario(pedido: PedidoDeFormulario) {
 
 export function atualizarFormulario(id: number, pedido: PedidoDeFormulario) {
   return api<FormularioPersonalizado>(`${DO_FUNCIONARIO}/${id}`, { metodo: "PUT", corpo: pedido });
+}
+
+export function encerrarFormulario(id: number) {
+  return api<FormularioPersonalizado>(`${DO_FUNCIONARIO}/${id}/encerrar`, { metodo: "POST" });
 }
 
 export function excluirFormulario(id: number) {

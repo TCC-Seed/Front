@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
+import BotaoDeLimpar from "@/components/formulario/BotaoDeLimpar";
 import CaixasDasSecoes from "@/components/formulario/CaixasDasSecoes";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
 import MolduraDoCampo, { CLASSES_DA_CAIXA_DE_TEXTO } from "@/components/formulario/MolduraDoCampo";
@@ -12,7 +13,6 @@ import { caminhoDoCalendario, chaveDosEventos } from "@/lib/eventos/caminhos";
 import { pedidoDoRascunho } from "@/lib/eventos/rascunho";
 import { validarEvento, type ErrosDoEvento, type RascunhoDoEvento } from "@/lib/eventos/validacao";
 import { tirarErros } from "@/lib/formulario/erros";
-import { X } from "lucide-react";
 
 type Props = {
   username: string;
@@ -36,20 +36,6 @@ function errosDaApi(erro: unknown): ErrosDoEvento {
     secoes: categorias,
   };
   return Object.fromEntries(Object.entries(erros).filter(([, valor]) => valor !== undefined));
-}
-
-function BotaoDeLimpar({ rotulo, aoLimpar }: { rotulo: string; aoLimpar: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={rotulo}
-      onClick={aoLimpar}
-      className="flex min-h-11 w-fit items-center gap-1 self-end rounded-full px-3 text-sm font-semibold text-menta-escuro underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta"
-    >
-      <X aria-hidden className="size-4" />
-      Limpar
-    </button>
-  );
 }
 
 function mensagemGeral(erro: unknown) {

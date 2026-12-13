@@ -1,9 +1,10 @@
 export const TAMANHO_MAXIMO_DO_TITULO_DO_FORMULARIO = 100;
 
-export type RascunhoDoFormulario = { titulo: string; perguntas: string[] };
+export type RascunhoDoFormulario = { titulo: string; perguntas: string[]; prazo?: string };
 
 export type ErrosDoFormulario = {
   titulo?: string;
+  prazo?: string;
   perguntas?: string;
   porPergunta?: Readonly<Record<number, string>>;
 };
@@ -32,6 +33,8 @@ export function validarFormulario({ titulo, perguntas }: RascunhoDoFormulario): 
   return erros;
 }
 
-export function temErros({ titulo, perguntas, porPergunta }: ErrosDoFormulario): boolean {
-  return Boolean(titulo ?? perguntas ?? (porPergunta && Object.keys(porPergunta).length > 0));
+export function temErros({ titulo, prazo, perguntas, porPergunta }: ErrosDoFormulario): boolean {
+  return Boolean(
+    titulo ?? prazo ?? perguntas ?? (porPergunta && Object.keys(porPergunta).length > 0),
+  );
 }

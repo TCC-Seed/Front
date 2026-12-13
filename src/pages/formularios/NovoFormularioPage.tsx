@@ -5,7 +5,7 @@ import { criarFormulario } from "@/lib/api/formularios";
 import type { Sessao } from "@/lib/api/tipos";
 import { CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO } from "@/lib/formularios/caminhos";
 
-const VAZIO = { titulo: "", perguntas: [""] };
+const VAZIO = { titulo: "", perguntas: [""], prazo: "" };
 
 export default function NovoFormularioPage() {
   const { username } = useOutletContext<Sessao>();
