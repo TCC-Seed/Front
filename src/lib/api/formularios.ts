@@ -67,11 +67,6 @@ function paginaDeRespostas(id: number, page: number, size: string, sinal?: Abort
   return api<PaginaDeRespostas>(`${DO_FUNCIONARIO}/${id}/respostas?${consulta}`, { sinal });
 }
 
-export async function haRespostas(id: number, sinal?: AbortSignal) {
-  const primeira = await paginaDeRespostas(id, 0, "1", sinal);
-  return primeira.respostas.totalElements > 0;
-}
-
 export async function respostasDoFormulario(id: number, sinal?: AbortSignal) {
   const primeira = await paginaDeRespostas(id, 0, TAMANHO_DA_PAGINA, sinal);
   const total = Math.min(primeira.respostas.totalPages, LIMITE_DE_PAGINAS);
@@ -107,8 +102,4 @@ export function atualizarResposta(id: number, idResposta: number, respostas: Ite
     metodo: "PUT",
     corpo: { respostas },
   });
-}
-
-export function excluirResposta(id: number, idResposta: number) {
-  return api<void>(`${DO_ESTUDANTE}/${id}/respostas/${idResposta}`, { metodo: "DELETE" });
 }

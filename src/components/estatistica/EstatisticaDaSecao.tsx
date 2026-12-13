@@ -4,11 +4,12 @@ import Carregando from "@/components/estado/Carregando";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import Vazio from "@/components/estado/Vazio";
 import GraficoDaEvolucao from "@/components/painel/GraficoDaEvolucao";
+import MediasPorSecao from "@/components/painel/MediasPorSecao";
 import SeletorDePeriodo from "@/components/painel/SeletorDePeriodo";
 import { buscarRegistrosDoPeriodo } from "@/lib/api/historico";
 import { hojeEmBrasilia } from "@/lib/datas/brasilia";
 import { OPCOES_DA_ESTATISTICA, PERIODO_DA_ESTATISTICA } from "@/lib/estatistica/periodo";
-import { resumirSecao } from "@/lib/estatistica/resumo";
+import { mediasDaEstudante, resumirSecao } from "@/lib/estatistica/resumo";
 import { chaveDaEstatistica } from "@/lib/historico/chaves";
 import { nomeDoGrafico } from "@/lib/painel/grafico";
 import { periodoDe, type DiasDoPeriodo } from "@/lib/painel/periodo";
@@ -27,6 +28,13 @@ export default function EstatisticaDaSecao({ username }: { username: string }) {
     queryFn: ({ signal }) => buscarRegistrosDoPeriodo(periodo, signal),
   });
   const rotulo = SECOES.find((secao) => secao.campo === campo)?.rotulo ?? "";
+
+  function resumoDasSecoes() {
+    if (!consulta.isSuccess) return null;
+    const medias = mediasDaEstudante(consulta.data, periodo);
+    if (medias.every(({ media }) => media === null)) return null;
+    return <MediasPorSecao secoes={medias} />;
+  }
 
   function conteudo() {
     if (consulta.isPending) return <Carregando mensagem="Carregando a estatística…" />;
@@ -58,8 +66,9 @@ export default function EstatisticaDaSecao({ username }: { username: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <SeletorDeSecao valor={campo} aoEscolher={setCampo} />
       <SeletorDePeriodo valor={dias} aoEscolher={setDias} opcoes={OPCOES_DA_ESTATISTICA} />
+      {resumoDasSecoes()}
+      <SeletorDeSecao valor={campo} aoEscolher={setCampo} />
       {conteudo()}
     </div>
   );

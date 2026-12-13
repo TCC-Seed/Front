@@ -229,19 +229,14 @@ describe("formulários do estudante (RF-8 a RF-12)", () => {
     ]);
   });
 
-  it("exclui a própria resposta depois de confirmar", async () => {
+  it("a estudante não exclui a própria resposta", async () => {
     const api = apiDoEstudante(
       [resumo(1, "Semana de provas", "preenchido")],
       [resposta(8, 7, ["A", "B"])],
     );
     abrirNaConta(`${DO_ESTUDANTE}/1`, "estudante", ...api.manipuladores);
-    await userEvent.click(await screen.findByRole("button", { name: "Excluir minha resposta" }));
-    const dialogo = screen.getByRole("dialog", { name: "Excluir sua resposta?" });
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Excluir" }));
-    expect(await screen.findByText("Resposta excluída.")).toBeVisible();
-    expect(api.corpos.map(({ metodo, url }) => [metodo, url.split("/api-seed")[1]])).toEqual([
-      ["DELETE", "/estudante/formularios-personalizados/1/respostas/8"],
-    ]);
+    expect(await screen.findByRole("button", { name: "Salvar" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Excluir/ })).not.toBeInTheDocument();
   });
 
   it("sem conexão, avisa e fica no formulário", async () => {
@@ -310,10 +305,14 @@ describe("formulários do funcionário (RF-3 a RF-7)", () => {
     expect(api.corpos).toEqual([]);
   });
 
-  it("com respostas, as perguntas ficam travadas e só o título muda", async () => {
-    const api = apiDoFuncionario([PROVAS], [resposta(1, 7, ["a", "b"])]);
+  it("depois de salvo, as perguntas ficam travadas e só o título muda", async () => {
+    const api = apiDoFuncionario([PROVAS]);
     abrirNaConta(`${DO_FUNCIONARIO}/1/editar`, "funcionario", ...api.manipuladores);
-    expect(await screen.findByText("Já há respostas: as perguntas não mudam mais.")).toBeVisible();
+    expect(
+      await screen.findByText(
+        "As perguntas não mudam depois de salvar. Aqui dá para trocar só o título.",
+      ),
+    ).toBeVisible();
     expect(screen.queryByLabelText("Pergunta 1")).not.toBeInTheDocument();
     const titulo = screen.getByLabelText("Título");
     await userEvent.clear(titulo);
@@ -331,25 +330,11 @@ describe("formulários do funcionário (RF-3 a RF-7)", () => {
     ]);
   });
 
-  it("sem respostas, edita as perguntas", async () => {
-    abrirNaConta(
-      `${DO_FUNCIONARIO}/1/editar`,
-      "funcionario",
-      ...apiDoFuncionario([PROVAS]).manipuladores,
-    );
-    expect(await screen.findByLabelText("Pergunta 2")).toHaveValue("O que ajudaria?");
-  });
-
-  it("o 409 da API vira o aviso das perguntas travadas", async () => {
-    const api = apiDoFuncionario([PROVAS], [], () =>
-      HttpResponse.json({ message: "conflito" }, { status: 409 }),
-    );
-    abrirNaConta(`${DO_FUNCIONARIO}/1/editar`, "funcionario", ...api.manipuladores);
-    await userEvent.type(await screen.findByLabelText("Pergunta 2"), " mesmo");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Já há respostas: as perguntas não mudam mais.",
-    );
+  it("o novo formulário avisa que as perguntas não mudam depois de salvar", async () => {
+    abrirNaConta(`${DO_FUNCIONARIO}/novo`, "funcionario", ...apiDoFuncionario([]).manipuladores);
+    expect(
+      await screen.findByText("Confira as perguntas: depois de salvar, elas não mudam mais."),
+    ).toBeVisible();
   });
 
   it("com menos de 3 estudantes, mostra só a contagem", async () => {

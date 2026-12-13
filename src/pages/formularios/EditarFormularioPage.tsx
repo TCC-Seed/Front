@@ -6,7 +6,7 @@ import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import Vazio from "@/components/estado/Vazio";
 import FormularioDoFuncionario from "@/components/formularios/FormularioDoFuncionario";
 import { ErroApi } from "@/lib/api/erros";
-import { atualizarFormulario, buscarFormularioDaIes, haRespostas } from "@/lib/api/formularios";
+import { atualizarFormulario, buscarFormularioDaIes } from "@/lib/api/formularios";
 import type { Sessao } from "@/lib/api/tipos";
 import {
   CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO,
@@ -23,27 +23,17 @@ export default function EditarFormularioPage() {
     queryFn: ({ signal }) => buscarFormularioDaIes(id, signal),
     enabled: valido,
   });
-  const travadas = useQuery({
-    queryKey: [...chaveDoFormulario(username, id), "ha-respostas"],
-    queryFn: ({ signal }) => haRespostas(id, signal),
-    enabled: valido,
-  });
 
   function conteudo() {
     const naoEncontrado =
       !valido || (formulario.error instanceof ErroApi && formulario.error.status === 404);
     if (naoEncontrado) return <Vazio mensagem="Formulário não encontrado." />;
-    if (formulario.isPending || travadas.isPending) {
-      return <Carregando mensagem="Carregando o formulário…" />;
-    }
-    if (formulario.isError || travadas.isError) {
+    if (formulario.isPending) return <Carregando mensagem="Carregando o formulário…" />;
+    if (formulario.isError) {
       return (
         <ErroComTentarDeNovo
           mensagem="Não foi possível carregar o formulário."
-          aoTentar={() => {
-            void formulario.refetch();
-            void travadas.refetch();
-          }}
+          aoTentar={() => void formulario.refetch()}
         />
       );
     }
@@ -52,7 +42,7 @@ export default function EditarFormularioPage() {
       <FormularioDoFuncionario
         username={username}
         inicial={{ titulo, perguntas: perguntas.map(({ enunciado }) => enunciado) }}
-        travadas={travadas.data}
+        travadas
         rotuloDoEnviar="Salvar"
         avisoDeSucesso="Formulário atualizado."
         salvar={(pedido) => atualizarFormulario(id, pedido)}

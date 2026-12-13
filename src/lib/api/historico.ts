@@ -29,7 +29,3 @@ export function buscarPaginaDeRegistros(pagina: number, sinal?: AbortSignal) {
 export function buscarRegistro(id: number, sinal?: AbortSignal) {
   return api<RegistroDiario>(`${CAMINHO_DOS_REGISTROS}/${id}`, { sinal });
 }
-
-export function excluirRegistro(id: number) {
-  return api<void>(`${CAMINHO_DOS_REGISTROS}/${id}`, { metodo: "DELETE" });
-}
