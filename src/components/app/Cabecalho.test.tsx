@@ -79,7 +79,7 @@ describe("três traços com a FAQ num painel (RF-3 a RF-5, RF-7)", () => {
     const usuario = userEvent.setup();
     await usuario.click((await cabecalho()).getByRole("button", { name: "Perguntas frequentes" }));
     const painel = screen.getByRole("dialog", { name: "Perguntas frequentes" });
-    await usuario.click(within(painel).getByText("Como apago um registro ou a minha conta?"));
+    await usuario.click(within(painel).getByText("Como acompanho a minha evolução?"));
     await usuario.click(within(painel).getAllByRole("link", { name: "Ir à Estatística" })[0]);
     expect(app.roteador.state.location.pathname).toBe("/app/estudante/estatistica");
     expect(screen.queryByRole("dialog", { name: "Perguntas frequentes" })).not.toBeInTheDocument();
