@@ -30,6 +30,16 @@ import ExcluirContaPage from "@/pages/conta/ExcluirContaPage";
 import DetalheDoRegistroPage from "@/pages/DetalheDoRegistroPage";
 import EstatisticaPage from "@/pages/EstatisticaPage";
 import FaqPage from "@/pages/FaqPage";
+import CalendarioPage from "@/pages/CalendarioPage";
+import DetalheDoEventoPage from "@/pages/eventos/DetalheDoEventoPage";
+import EditarEventoPage from "@/pages/eventos/EditarEventoPage";
+import NovoEventoPage from "@/pages/eventos/NovoEventoPage";
+import {
+  ROTA_DA_EDICAO_DO_EVENTO,
+  ROTA_DO_EVENTO_DO_ESTUDANTE,
+  ROTA_DO_EVENTO_DO_FUNCIONARIO,
+  ROTA_DO_NOVO_EVENTO,
+} from "@/lib/eventos/caminhos";
 import { ROTA_DO_DETALHE } from "@/lib/historico/caminhos";
 import { ROTA_DA_EDICAO_DA_PUBLICACAO, ROTA_DA_NOVA_PUBLICACAO } from "@/lib/feed/caminhos";
 
@@ -39,6 +49,8 @@ const TELAS_PRONTAS: Readonly<Record<string, ReactElement>> = {
   painel: <PainelPage />,
   estatistica: <EstatisticaPage />,
   faq: <FaqPage />,
+  calendario: <CalendarioPage />,
+  eventos: <CalendarioPage />,
 };
 
 function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {
@@ -70,6 +82,7 @@ export const rotas: RouteObject[] = [
           { index: true, element: <Navigate to={telaInicial("ESTUDANTE")} replace /> },
           comLayout(TELAS_DO_ESTUDANTE, [
             { path: ROTA_DO_DETALHE, element: <DetalheDoRegistroPage /> },
+            { path: ROTA_DO_EVENTO_DO_ESTUDANTE, element: <DetalheDoEventoPage /> },
           ]),
         ],
       },
@@ -81,6 +94,9 @@ export const rotas: RouteObject[] = [
           comLayout(TELAS_DO_FUNCIONARIO, [
             { path: ROTA_DA_NOVA_PUBLICACAO, element: <NovaPublicacaoPage /> },
             { path: ROTA_DA_EDICAO_DA_PUBLICACAO, element: <EditarPublicacaoPage /> },
+            { path: ROTA_DO_NOVO_EVENTO, element: <NovoEventoPage /> },
+            { path: ROTA_DO_EVENTO_DO_FUNCIONARIO, element: <DetalheDoEventoPage /> },
+            { path: ROTA_DA_EDICAO_DO_EVENTO, element: <EditarEventoPage /> },
           ]),
         ],
       },
