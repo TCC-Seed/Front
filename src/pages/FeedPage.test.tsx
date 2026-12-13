@@ -3,7 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Publicacao } from "@/lib/api/publicacoes";
+import { AVISO_SEM_FOTO } from "@/components/feed/FormularioDaPublicacao";
+import { ErroDaFoto, reduzirFoto } from "@/lib/feed/foto";
 import { abrirNaConta } from "@/test/conta";
+
+vi.mock("@/lib/feed/foto", async (original) => ({
+  ...(await original<typeof import("@/lib/feed/foto")>()),
+  reduzirFoto: vi.fn<(arquivo: Blob) => Promise<Blob>>(
+    async () => new Blob(["foto-reduzida"], { type: "image/jpeg" }),
+  ),
+}));
 
 const FEED_DO_ESTUDANTE = "/app/estudante/feed";
 const FEED_DO_FUNCIONARIO = "/app/funcionario/feed";
@@ -271,5 +280,127 @@ describe("editar e excluir (RF-9, RF-10)", () => {
     expect(await within(dialogo).findByRole("alert")).toHaveTextContent(
       "Sem conexão. Conecte-se para excluir.",
     );
+  });
+});
+
+function imagensNaApi(falhar = false) {
+  const enviadas: Array<{ id: number; tipo: string | null; tamanho: number }> = [];
+  const removidas: number[] = [];
+  const manipuladores = [
+    http.put("/api-seed/publicacoes/:id/imagem", async ({ params, request }) => {
+      if (falhar) return HttpResponse.json({ message: "Erro" }, { status: 500 });
+      enviadas.push({
+        id: Number(params.id),
+        tipo: request.headers.get("Content-Type"),
+        tamanho: (await request.arrayBuffer()).byteLength,
+      });
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.delete("/api-seed/publicacoes/:id/imagem", ({ params }) => {
+      removidas.push(Number(params.id));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  ];
+  return { enviadas, removidas, manipuladores };
+}
+
+describe("foto da publicação (RF-5)", () => {
+  beforeEach(() => {
+    Object.assign(URL, {
+      createObjectURL: vi.fn<() => string>(() => "blob:previa"),
+      revokeObjectURL: vi.fn<() => void>(),
+    });
+  });
+
+  const FOTO = new File(["original"], "foto.jpg", { type: "image/jpeg" });
+
+  it("o feed mostra a foto pela versão", async () => {
+    const comFoto = {
+      ...publicacao(7, "Com foto", "2026-12-09", ["Hidratação"]),
+      imagemVersao: 123,
+    };
+    abrirNaConta(FEED_DO_ESTUDANTE, "estudante", ...feedNaApi([comFoto, SONO]).manipuladores);
+    const imagem = await screen.findByRole("img", { name: "Foto da publicação" });
+    expect(imagem).toHaveAttribute("src", "/api-seed/publicacoes/7/imagem?v=123");
+    expect(screen.getAllByRole("img", { name: "Foto da publicação" })).toHaveLength(1);
+  });
+
+  it("cria com foto: mostra a prévia e envia a foto reduzida depois da publicação", async () => {
+    const api = feedNaApi([]);
+    const imagens = imagensNaApi();
+    abrirNaConta(
+      FEED_DO_FUNCIONARIO,
+      "funcionario",
+      ...imagens.manipuladores,
+      ...api.manipuladores,
+    );
+    await userEvent.click(await screen.findByRole("link", { name: "Nova publicação" }));
+    const usuario = await preencher("Com foto", "Texto.", ["Hidratação"]);
+    await usuario.upload(screen.getByLabelText("Adicionar foto"), FOTO);
+
+    expect(await screen.findByRole("img", { name: "Prévia da foto" })).toHaveAttribute(
+      "src",
+      "blob:previa",
+    );
+    expect(reduzirFoto).toHaveBeenCalledWith(FOTO);
+    await usuario.click(screen.getByRole("button", { name: "Publicar" }));
+
+    expect(await screen.findByText("Publicação criada.")).toBeInTheDocument();
+    expect(imagens.enviadas).toEqual([{ id: 100, tipo: "image/jpeg", tamanho: 13 }]);
+  });
+
+  it("na edição, Remover foto apaga a foto ao salvar", async () => {
+    const comFoto = { ...publicacao(8, "Tem foto", "2026-12-09", ["Hidratação"]), imagemVersao: 5 };
+    const imagens = imagensNaApi();
+    abrirNaConta(
+      FEED_DO_FUNCIONARIO,
+      "funcionario",
+      ...imagens.manipuladores,
+      ...feedNaApi([comFoto]).manipuladores,
+    );
+    await userEvent.click(await screen.findByRole("link", { name: "Editar Tem foto" }));
+    expect(await screen.findByRole("img", { name: "Prévia da foto" })).toHaveAttribute(
+      "src",
+      "/api-seed/publicacoes/8/imagem?v=5",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Remover foto" }));
+    expect(screen.queryByRole("img", { name: "Prévia da foto" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Adicionar foto")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Publicação atualizada.")).toBeInTheDocument();
+    expect(imagens.removidas).toEqual([8]);
+    expect(imagens.enviadas).toEqual([]);
+  });
+
+  it("se a foto falhar, a publicação fica salva e o aviso diz que a foto não foi", async () => {
+    abrirNaConta(
+      FEED_DO_FUNCIONARIO,
+      "funcionario",
+      ...imagensNaApi(true).manipuladores,
+      ...feedNaApi([]).manipuladores,
+    );
+    await userEvent.click(await screen.findByRole("link", { name: "Nova publicação" }));
+    const usuario = await preencher("Foto falha", "Texto.", ["Hidratação"]);
+    await usuario.upload(screen.getByLabelText("Adicionar foto"), FOTO);
+    await screen.findByRole("img", { name: "Prévia da foto" });
+    await usuario.click(screen.getByRole("button", { name: "Publicar" }));
+
+    expect(await screen.findByText(AVISO_SEM_FOTO)).toBeInTheDocument();
+    await waitFor(async () => expect((await titulosDoFeed())[0]).toBe("Foto falha"));
+  });
+
+  it("foto que não abre mostra o aviso e não entra na prévia", async () => {
+    vi.mocked(reduzirFoto).mockRejectedValueOnce(
+      new ErroDaFoto("Não foi possível abrir essa foto. Escolha outra."),
+    );
+    abrirNaConta(FEED_DO_FUNCIONARIO, "funcionario", ...feedNaApi([]).manipuladores);
+    await userEvent.click(await screen.findByRole("link", { name: "Nova publicação" }));
+    await userEvent.upload(await screen.findByLabelText("Adicionar foto"), FOTO);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível abrir essa foto. Escolha outra.",
+    );
+    expect(screen.queryByRole("img", { name: "Prévia da foto" })).not.toBeInTheDocument();
   });
 });

@@ -24,7 +24,9 @@ export async function api<T>(
   }
 
   const cabecalhos = new Headers({ Accept: "application/json" });
-  if (corpo !== undefined) cabecalhos.set("Content-Type", "application/json");
+  const binario = corpo instanceof Blob;
+  if (binario) cabecalhos.set("Content-Type", corpo.type);
+  else if (corpo !== undefined) cabecalhos.set("Content-Type", "application/json");
   if (metodo !== "GET") {
     const tokenCsrf = await garantirTokenCsrf();
     if (tokenCsrf) cabecalhos.set(CABECALHO_CSRF, tokenCsrf);
@@ -33,7 +35,7 @@ export async function api<T>(
   const resposta = await chamar(PREFIXO_API + caminho, {
     method: metodo,
     headers: cabecalhos,
-    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    body: binario ? corpo : corpo === undefined ? undefined : JSON.stringify(corpo),
     credentials: "include",
     signal: sinal,
   });

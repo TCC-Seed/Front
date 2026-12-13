@@ -1,3 +1,4 @@
+import { PREFIXO_API } from "../../../config/proxy-api";
 import { api } from "./cliente";
 
 export type Publicacao = {
@@ -6,9 +7,10 @@ export type Publicacao = {
   descricao: string | null;
   dataPublicacao: string;
   categorias: string[];
+  imagemVersao?: number | null;
 };
 
-export type PedidoDePublicacao = Omit<Publicacao, "id">;
+export type PedidoDePublicacao = Omit<Publicacao, "id" | "imagemVersao">;
 
 export const CAMINHO_DAS_PUBLICACOES = "/publicacoes";
 
@@ -30,4 +32,17 @@ export function atualizarPublicacao(id: number, pedido: PedidoDePublicacao) {
 
 export function excluirPublicacao(id: number) {
   return api<void>(`${CAMINHO_DAS_PUBLICACOES}/${id}`, { metodo: "DELETE" });
+}
+
+export function enviarImagemDaPublicacao(id: number, imagem: Blob) {
+  return api<void>(`${CAMINHO_DAS_PUBLICACOES}/${id}/imagem`, { metodo: "PUT", corpo: imagem });
+}
+
+export function removerImagemDaPublicacao(id: number) {
+  return api<void>(`${CAMINHO_DAS_PUBLICACOES}/${id}/imagem`, { metodo: "DELETE" });
+}
+
+export function enderecoDaImagem({ id, imagemVersao }: Publicacao): string | null {
+  if (imagemVersao === undefined || imagemVersao === null) return null;
+  return `${PREFIXO_API}${CAMINHO_DAS_PUBLICACOES}/${id}/imagem?v=${imagemVersao}`;
 }
