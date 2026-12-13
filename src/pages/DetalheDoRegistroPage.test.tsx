@@ -1,6 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { delay, http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RegistroDiario } from "@/lib/registro/tipos";
 import { abrirNaConta } from "@/test/conta";
@@ -17,28 +16,17 @@ afterEach(() => {
 const PASSADO = registroDe(5, "2026-12-05", { secaoBemEstar: 2, secaoSono: 5 }, "Semana de provas");
 const HOJE = registroDe(6, "2026-12-08", { secaoBemEstar: 4 });
 
-function apiComDetalhe(registros: RegistroDiario[], exclusao?: () => Response | Promise<Response>) {
-  const excluidos: number[] = [];
-  const atuais = [...registros];
+function apiComDetalhe(registros: RegistroDiario[]) {
   const manipuladores = [
     http.get(`${CAMINHO_DOS_REGISTROS}/:id`, ({ params }) => {
-      const achado = atuais.find(({ id }) => id === Number(params.id));
+      const achado = registros.find(({ id }) => id === Number(params.id));
       return achado
         ? HttpResponse.json(achado)
         : HttpResponse.json({ message: "Não encontrado" }, { status: 404 });
     }),
-    http.delete(`${CAMINHO_DOS_REGISTROS}/:id`, async ({ params }) => {
-      excluidos.push(Number(params.id));
-      if (exclusao) return exclusao();
-      atuais.splice(
-        atuais.findIndex(({ id }) => id === Number(params.id)),
-        1,
-      );
-      return new HttpResponse(null, { status: 204 });
-    }),
-    historicoNaApi(atuais),
+    historicoNaApi(registros),
   ];
-  return { excluidos, manipuladores };
+  return { manipuladores };
 }
 
 function detalhe(id: number) {
@@ -81,68 +69,11 @@ describe("detalhe de um dia passado (RF-12, RF-13)", () => {
   });
 });
 
-async function pedirExclusao() {
-  const usuario = userEvent.setup();
-  await usuario.click(await screen.findByRole("button", { name: "Excluir registro" }));
-  const dialogo = screen.getByRole("dialog", { name: "Excluir o registro de 05/12?" });
-  expect(dialogo).toHaveTextContent("Não dá para desfazer.");
-  return { usuario, dialogo };
-}
-
-describe("excluir um registro (RF-15 a RF-18)", () => {
-  it("confirmado, volta à estatística com o aviso, e o registro sumiu", async () => {
-    const { excluidos, manipuladores } = apiComDetalhe([PASSADO, HOJE]);
-    const app = abrirNaConta(detalhe(5), "estudante", ...manipuladores);
-    const { usuario, dialogo } = await pedirExclusao();
-    await usuario.click(within(dialogo).getByRole("button", { name: "Excluir" }));
-
-    expect(await screen.findByText("Registro de 05/12 excluído.")).toBeInTheDocument();
-    expect(app.roteador.state.location.pathname).toBe("/app/estudante/estatistica");
-    expect(excluidos).toEqual([5]);
-    const lista = await screen.findByRole("list", { name: "Meus registros" });
-    await waitFor(() => expect(within(lista).getAllByRole("listitem")).toHaveLength(1));
-  });
-
-  it("cancelar não exclui", async () => {
-    const { excluidos, manipuladores } = apiComDetalhe([PASSADO]);
+describe("sem exclusão do registro (ajuste de 13/12)", () => {
+  it("o detalhe não oferece excluir o registro", async () => {
+    const { manipuladores } = apiComDetalhe([PASSADO]);
     abrirNaConta(detalhe(5), "estudante", ...manipuladores);
-    const { usuario, dialogo } = await pedirExclusao();
-    await usuario.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
-    expect(dialogo).not.toHaveAttribute("open");
-    expect(excluidos).toEqual([]);
-  });
-
-  it("sem conexão, avisa e o registro continua", async () => {
-    const { manipuladores } = apiComDetalhe([PASSADO], () => HttpResponse.error());
-    abrirNaConta(detalhe(5), "estudante", ...manipuladores);
-    const { usuario, dialogo } = await pedirExclusao();
-    await usuario.click(within(dialogo).getByRole("button", { name: "Excluir" }));
-    expect(await within(dialogo).findByRole("alert")).toHaveTextContent(
-      "Sem conexão. Conecte-se para excluir o registro.",
-    );
-  });
-
-  it("outro erro pede para tentar de novo", async () => {
-    const { manipuladores } = apiComDetalhe([PASSADO], () =>
-      HttpResponse.json({ message: "Erro" }, { status: 500 }),
-    );
-    abrirNaConta(detalhe(5), "estudante", ...manipuladores);
-    const { usuario, dialogo } = await pedirExclusao();
-    await usuario.click(within(dialogo).getByRole("button", { name: "Excluir" }));
-    expect(await within(dialogo).findByRole("alert")).toHaveTextContent(
-      "Não foi possível excluir agora. Tente de novo.",
-    );
-  });
-
-  it("dois toques fazem uma exclusão só", async () => {
-    const { excluidos, manipuladores } = apiComDetalhe([PASSADO], async () => {
-      await delay(50);
-      return HttpResponse.json({ message: "Erro" }, { status: 500 });
-    });
-    abrirNaConta(detalhe(5), "estudante", ...manipuladores);
-    const { usuario, dialogo } = await pedirExclusao();
-    await usuario.dblClick(within(dialogo).getByRole("button", { name: "Excluir" }));
-    expect(await within(dialogo).findByRole("alert")).toBeInTheDocument();
-    expect(excluidos).toEqual([5]);
+    expect(await screen.findByRole("list", { name: "Notas do dia" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Excluir/ })).not.toBeInTheDocument();
   });
 });

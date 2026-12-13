@@ -86,6 +86,35 @@ describe("estatística da seção (RF-1 a RF-9)", () => {
   });
 });
 
+describe("média por seção da estudante (ajuste de 13/12)", () => {
+  it("mostra a média de cada seção com os dados dela, do Bem-estar geral à de pior média", async () => {
+    abrirNaConta(ESTATISTICA, "estudante", historicoNaApi(SEMANA));
+    const bloco = await screen.findByRole("region", { name: "Média por seção" });
+    expect(within(bloco).getByRole("region", { name: "Bem-estar geral" })).toHaveTextContent(
+      "3,0 · Regularem 3 registros",
+    );
+    expect(within(bloco).getByRole("listitem", { name: "Sono e descanso" })).toHaveTextContent(
+      "3,0 · Regularem 1 registro",
+    );
+    expect(within(bloco).getByRole("listitem", { name: "Hidratação" })).toHaveTextContent(
+      "3,5 · Bomem 2 registros",
+    );
+    const nomes = within(bloco)
+      .getAllByRole("listitem")
+      .map((item) => item.getAttribute("aria-label"));
+    expect(nomes.slice(0, 2)).toEqual(["Sono e descanso", "Hidratação"]);
+    expect(within(bloco).getByRole("listitem", { name: "Alimentação" })).toHaveTextContent(
+      "Sem notas no período",
+    );
+  });
+
+  it("sem nenhuma nota no período, não mostra o bloco", async () => {
+    abrirNaConta(ESTATISTICA, "estudante", historicoNaApi([]));
+    expect(await screen.findByText(/Nenhuma nota/)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Média por seção" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Meus registros (RF-10 a RF-14)", () => {
   it("mostra 20 por vez e Carregar mais traz o resto", async () => {
     const muitos = Array.from({ length: 25 }, (_, indice) => {

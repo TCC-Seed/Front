@@ -4,7 +4,13 @@ import {
   type Agrupamento,
   type Periodo,
 } from "@/lib/painel/periodo";
-import { media, type PontoDaEvolucao } from "@/lib/painel/resumo";
+import {
+  media,
+  ordenarPorAtencao,
+  type MediaDaSecao,
+  type PontoDaEvolucao,
+} from "@/lib/painel/resumo";
+import { SECOES } from "@/lib/registro/secoes";
 import type { CampoDaSecao, Nota, RegistroDiario } from "@/lib/registro/tipos";
 
 export type ContagemPorNota = Record<Nota, number>;
@@ -48,4 +54,23 @@ export function resumirSecao(
   const avaliados = Object.values(contagem).reduce((soma, quantos) => soma + quantos, 0);
 
   return { pontos, agrupamento, contagem, avaliados };
+}
+
+export function mediasDaEstudante(
+  registros: readonly RegistroDiario[],
+  periodo: Periodo,
+): MediaDaSecao[] {
+  const doPeriodo = new Map<string, RegistroDiario>();
+  for (const registro of registros) {
+    const dia = registro.dataPreenchimento;
+    if (dia >= periodo.dataInicio && dia <= periodo.dataFim) doPeriodo.set(dia, registro);
+  }
+  const [destaque, ...outras] = SECOES.map(({ campo, rotulo }) => {
+    const notas = [...doPeriodo.values()].flatMap((registro) => {
+      const nota = registro[campo];
+      return nota === null || nota === undefined ? [] : [nota];
+    });
+    return { campo, rotulo, media: media(notas), comNota: notas.length };
+  });
+  return destaque ? [destaque, ...ordenarPorAtencao(outras)] : [];
 }

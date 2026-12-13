@@ -151,7 +151,7 @@ export default function FormularioDoFuncionario({
           <>
             <p className="flex items-start gap-2 rounded-xl bg-tinta/5 px-4 py-3">
               <Lock aria-hidden className="mt-0.5 size-5 shrink-0" />
-              Já há respostas: as perguntas não mudam mais.
+              As perguntas não mudam depois de salvar. Aqui dá para trocar só o título.
             </p>
             <ol
               aria-label="Perguntas do formulário"
@@ -214,6 +214,10 @@ export default function FormularioDoFuncionario({
               <Plus aria-hidden className="size-5" />
               Adicionar pergunta
             </button>
+            <p className="flex items-start gap-2 text-sm text-tinta/80">
+              <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
+              Confira as perguntas: depois de salvar, elas não mudam mais.
+            </p>
           </>
         )}
       </fieldset>
