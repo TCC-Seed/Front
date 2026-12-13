@@ -1,5 +1,6 @@
-import { Link } from "react-router";
+import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import SeedLogo from "@/components/ui/SeedLogo";
 
 const NAV_LINKS = [
@@ -8,6 +9,8 @@ const NAV_LINKS = [
   { href: "#solucao", label: "Solução" },
   { href: "#metodologia", label: "Metodologia" },
 ];
+
+const FOCO = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta";
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
@@ -19,172 +22,68 @@ export default function Nav() {
     return () => window.removeEventListener("scroll", handler);
   }, []);
 
+  const fundo = scrolled || open ? "bg-white/95 shadow-sm backdrop-blur" : "bg-transparent";
+
   return (
     <header
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 50,
-        background: scrolled ? "rgba(13,17,23,0.92)" : "transparent",
-        backdropFilter: scrolled ? "blur(12px)" : "none",
-        borderBottom: scrolled ? "1px solid #2a3540" : "1px solid transparent",
-        transition: "all 0.4s ease",
-      }}
+      data-rolado={scrolled || undefined}
+      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${fundo}`}
     >
-      <div
-        style={{
-          maxWidth: "1200px",
-          margin: "0 auto",
-          padding: "0 24px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          height: "64px",
-        }}
-      >
-        <a
-          href="#sobre"
-          style={{ display: "flex", alignItems: "center", gap: "10px", textDecoration: "none" }}
-        >
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+        <a href="#sobre" className={`flex items-center gap-2 rounded-full ${FOCO}`}>
           <SeedLogo size={32} />
-          <span
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "22px",
-              fontWeight: 600,
-              color: "#e8f0ea",
-              letterSpacing: "-0.02em",
-            }}
-          >
-            seed
-          </span>
+          <span className="font-marca text-2xl text-tinta">Seed</span>
         </a>
 
-        <nav style={{ display: "flex", gap: "32px", alignItems: "center" }} className="nav-desktop">
+        <nav className="hidden items-center gap-8 md:flex">
           {NAV_LINKS.map((l) => (
             <a
               key={l.href}
               href={l.href}
-              style={{
-                fontFamily: "var(--font-body)",
-                fontSize: "14px",
-                color: "#a8bfb0",
-                textDecoration: "none",
-                letterSpacing: "0.02em",
-                transition: "color 0.2s",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "#4ade80")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "#a8bfb0")}
+              className={`rounded font-semibold text-tinta/80 hover:text-menta-escuro ${FOCO}`}
             >
               {l.label}
             </a>
           ))}
           <Link
             to="/app"
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: "13px",
-              fontWeight: 500,
-              color: "#0d1117",
-              background: "#4ade80",
-              padding: "8px 20px",
-              borderRadius: "6px",
-              textDecoration: "none",
-              transition: "background 0.2s",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "#22c55e")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "#4ade80")}
+            className={`rounded-full bg-tinta px-5 py-2 font-semibold text-white hover:bg-tinta/85 ${FOCO}`}
           >
             Entrar
           </Link>
         </nav>
 
         <button
+          type="button"
           onClick={() => setOpen(!open)}
-          style={{
-            display: "none",
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            padding: "8px",
-          }}
-          className="nav-mobile-btn"
           aria-label="Menu"
+          aria-expanded={open}
+          className={`grid size-11 place-items-center rounded-full text-tinta md:hidden ${FOCO}`}
         >
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              style={{
-                width: 22,
-                height: 2,
-                background: "#e8f0ea",
-                marginBottom: i < 2 ? 5 : 0,
-                transition: "all 0.3s",
-                transform:
-                  open && i === 0
-                    ? "rotate(45deg) translateY(7px)"
-                    : open && i === 2
-                      ? "rotate(-45deg) translateY(-7px)"
-                      : "none",
-                opacity: open && i === 1 ? 0 : 1,
-              }}
-            />
-          ))}
+          {open ? <X aria-hidden className="size-6" /> : <Menu aria-hidden className="size-6" />}
         </button>
       </div>
 
       {open && (
-        <div
-          style={{
-            background: "#161c24",
-            borderTop: "1px solid #2a3540",
-            padding: "16px 24px 24px",
-          }}
-        >
+        <div className="border-t border-tinta/10 bg-white px-6 pt-2 pb-6 md:hidden">
           {NAV_LINKS.map((l) => (
             <a
               key={l.href}
               href={l.href}
               onClick={() => setOpen(false)}
-              style={{
-                display: "block",
-                padding: "12px 0",
-                fontFamily: "var(--font-body)",
-                fontSize: "16px",
-                color: "#a8bfb0",
-                textDecoration: "none",
-                borderBottom: "1px solid #2a3540",
-              }}
+              className={`block border-b border-tinta/10 py-3 text-lg font-semibold text-tinta ${FOCO}`}
             >
               {l.label}
             </a>
           ))}
           <Link
             to="/app"
-            style={{
-              display: "block",
-              marginTop: "16px",
-              textAlign: "center",
-              fontFamily: "var(--font-body)",
-              fontWeight: 500,
-              fontSize: "15px",
-              color: "#0d1117",
-              background: "#4ade80",
-              padding: "12px",
-              borderRadius: "8px",
-              textDecoration: "none",
-            }}
+            className={`mt-4 block rounded-full bg-tinta py-3 text-center font-semibold text-white ${FOCO}`}
           >
             Entrar
           </Link>
         </div>
       )}
-
-      <style>{`
-        @media (max-width: 768px) { .nav-desktop { display: none !important; } .nav-mobile-btn { display: block !important; } }
-      `}</style>
     </header>
   );
 }

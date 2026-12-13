@@ -105,11 +105,10 @@ describe("cabeçalho (RF-18)", () => {
   });
 
   it("a tela aberta fica no conteúdo principal, entre o cabeçalho e a barra", async () => {
-    abrir("/app/estudante/calendario", "estudante");
-    const titulo = await screen.findByRole("heading", { level: 1, name: "Calendário" });
+    abrir("/app/estudante/faq", "estudante");
+    const titulo = await screen.findByRole("heading", { level: 1, name: "Perguntas frequentes" });
     const principal = screen.getByRole("main");
     expect(principal).toContainElement(titulo);
-    expect(within(principal).getByText(/US20/)).toBeInTheDocument();
     expect(principal).not.toContainElement(screen.getByRole("banner"));
     expect(principal).not.toContainElement(
       screen.getByRole("navigation", { name: "Navegação do app" }),

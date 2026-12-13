@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
+import CaixasDasSecoes from "@/components/formulario/CaixasDasSecoes";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
 import MolduraDoCampo, { CLASSES_DO_CONTROLE } from "@/components/formulario/MolduraDoCampo";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
@@ -49,7 +50,6 @@ export default function FormularioDaPublicacao({
 }: Props) {
   const navegar = useNavigate();
   const clienteDeConsultas = useQueryClient();
-  const idDasSecoes = useId();
   const [rascunho, setRascunho] = useState(inicial);
   const [erros, setErros] = useState<ErrosDaPublicacao>({});
   const enviando = useRef(false);
@@ -122,32 +122,11 @@ export default function FormularioDaPublicacao({
           />
         )}
       </MolduraDoCampo>
-      <fieldset
-        aria-invalid={erros.secoes ? true : undefined}
-        aria-describedby={erros.secoes ? `${idDasSecoes}-erro` : undefined}
-        tabIndex={erros.secoes ? -1 : undefined}
-        className="flex flex-col gap-1"
-      >
-        <legend className="text-sm font-semibold text-gray-700">Seções</legend>
-        {SECOES.map(({ campo, rotulo }) => (
-          <label key={campo} className="flex min-h-11 items-center gap-3">
-            <input
-              type="checkbox"
-              name="secoes"
-              value={rotulo}
-              checked={rascunho.secoes.includes(rotulo)}
-              onChange={(evento) => alternarSecao(rotulo, evento.target.checked)}
-              className="size-5 accent-menta-escuro"
-            />
-            {rotulo}
-          </label>
-        ))}
-        {erros.secoes && (
-          <p id={`${idDasSecoes}-erro`} className="mt-1 text-sm text-red-700">
-            {erros.secoes}
-          </p>
-        )}
-      </fieldset>
+      <CaixasDasSecoes
+        selecionadas={rascunho.secoes}
+        erro={erros.secoes}
+        aoAlternar={alternarSecao}
+      />
       {geral && (
         <p role="alert" className="font-semibold text-red-700">
           {geral}

@@ -42,6 +42,16 @@ import {
   ROTA_DAS_RESPOSTAS,
   ROTA_DO_NOVO_FORMULARIO,
 } from "@/lib/formularios/caminhos";
+import CalendarioPage from "@/pages/CalendarioPage";
+import DetalheDoEventoPage from "@/pages/eventos/DetalheDoEventoPage";
+import EditarEventoPage from "@/pages/eventos/EditarEventoPage";
+import NovoEventoPage from "@/pages/eventos/NovoEventoPage";
+import {
+  ROTA_DA_EDICAO_DO_EVENTO,
+  ROTA_DO_EVENTO_DO_ESTUDANTE,
+  ROTA_DO_EVENTO_DO_FUNCIONARIO,
+  ROTA_DO_NOVO_EVENTO,
+} from "@/lib/eventos/caminhos";
 import { ROTA_DO_DETALHE } from "@/lib/historico/caminhos";
 import { ROTA_DA_EDICAO_DA_PUBLICACAO, ROTA_DA_NOVA_PUBLICACAO } from "@/lib/feed/caminhos";
 
@@ -51,6 +61,8 @@ const TELAS_PRONTAS: Readonly<Record<string, ReactElement>> = {
   painel: <PainelPage />,
   estatistica: <EstatisticaPage />,
   formularios: <FormulariosPage />,
+  calendario: <CalendarioPage />,
+  eventos: <CalendarioPage />,
 };
 
 function rotaDaTela({ caminho, titulo, historia }: Tela): RouteObject {
@@ -84,6 +96,7 @@ export const rotas: RouteObject[] = [
             { path: ROTA_DO_DETALHE, element: <DetalheDoRegistroPage /> },
             { path: ROTA_DA_FAQ, element: <FaqPage /> },
             { path: ROTA_DA_RESPOSTA, element: <ResponderFormularioPage /> },
+            { path: ROTA_DO_EVENTO_DO_ESTUDANTE, element: <DetalheDoEventoPage /> },
           ]),
         ],
       },
@@ -98,6 +111,9 @@ export const rotas: RouteObject[] = [
             { path: ROTA_DO_NOVO_FORMULARIO, element: <NovoFormularioPage /> },
             { path: ROTA_DAS_RESPOSTAS, element: <RespostasDoFormularioPage /> },
             { path: ROTA_DA_EDICAO_DO_FORMULARIO, element: <EditarFormularioPage /> },
+            { path: ROTA_DO_NOVO_EVENTO, element: <NovoEventoPage /> },
+            { path: ROTA_DO_EVENTO_DO_FUNCIONARIO, element: <DetalheDoEventoPage /> },
+            { path: ROTA_DA_EDICAO_DO_EVENTO, element: <EditarEventoPage /> },
           ]),
         ],
       },
