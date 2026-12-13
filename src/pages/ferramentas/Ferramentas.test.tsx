@@ -75,6 +75,15 @@ describe("comunicado por e-mail (RF-1 a RF-6)", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("o aviso some ao escrever no campo (RF-4)", async () => {
+    abrirNaConta(COMUNICADO, "funcionario");
+    const usuario = userEvent.setup();
+    await usuario.click(await screen.findByRole("button", { name: "Enviar" }));
+    await usuario.type(screen.getByLabelText("Mensagem"), "Olá");
+    expect(screen.queryByText("Escreva a mensagem.")).not.toBeInTheDocument();
+    expect(screen.getByText("Informe o assunto.")).toBeVisible();
+  });
+
   it("sem conexão, avisa dentro da confirmação", async () => {
     const api = comunicadoNaApi(() => HttpResponse.error());
     abrirNaConta(COMUNICADO, "funcionario", api.manipulador);

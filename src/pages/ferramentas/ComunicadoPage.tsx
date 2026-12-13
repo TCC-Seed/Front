@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import TelaDaConta from "@/components/conta/TelaDaConta";
 import DialogoDeConfirmacao from "@/components/estado/DialogoDeConfirmacao";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
-import MolduraDoCampo, { CLASSES_DO_CONTROLE } from "@/components/formulario/MolduraDoCampo";
+import MolduraDoCampo, { CLASSES_DA_CAIXA_DE_TEXTO } from "@/components/formulario/MolduraDoCampo";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
 import { enviarComunicado, type Comunicado } from "@/lib/api/ferramentas";
 import { useFocoNoErro } from "@/lib/conta/useFocoNoErro";
@@ -16,6 +16,7 @@ import {
   validarComunicado,
   type ErrosDoComunicado,
 } from "@/lib/ferramentas/comunicado";
+import { tirarErros } from "@/lib/formulario/erros";
 
 function mensagemDoErro(erro: unknown) {
   if (erro instanceof ErroDeRede) return "Sem conexão. Conecte-se para enviar o comunicado.";
@@ -53,6 +54,7 @@ export default function ComunicadoPage() {
 
   function alterar(mudanca: Partial<Comunicado>) {
     setComunicado((atual) => ({ ...atual, ...mudanca }));
+    setErros((atuais) => tirarErros(atuais, Object.keys(mudanca)));
   }
 
   function aoEnviar(evento: SubmitEvent<HTMLFormElement>) {
@@ -117,7 +119,7 @@ export default function ComunicadoPage() {
               rows={10}
               value={comunicado.corpo}
               onChange={(evento) => alterar({ corpo: evento.target.value })}
-              className={`${CLASSES_DO_CONTROLE} resize-y py-2`}
+              className={CLASSES_DA_CAIXA_DE_TEXTO}
             />
           )}
         </MolduraDoCampo>

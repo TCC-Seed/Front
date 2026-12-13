@@ -3,7 +3,7 @@ import { useRef, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
 import CaixasDasSecoes from "@/components/formulario/CaixasDasSecoes";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
-import MolduraDoCampo, { CLASSES_DO_CONTROLE } from "@/components/formulario/MolduraDoCampo";
+import MolduraDoCampo, { CLASSES_DA_CAIXA_DE_TEXTO } from "@/components/formulario/MolduraDoCampo";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
 import { useFocoNoErro } from "@/lib/conta/useFocoNoErro";
 import { CAMINHO_DO_FEED_DO_FUNCIONARIO, chaveDoFeed } from "@/lib/feed/caminhos";
@@ -13,6 +13,7 @@ import {
   type RascunhoDaPublicacao,
 } from "@/lib/feed/publicacoes";
 import { SECOES } from "@/lib/registro/secoes";
+import { tirarErros } from "@/lib/formulario/erros";
 
 type Props = {
   username: string;
@@ -75,9 +76,11 @@ export default function FormularioDaPublicacao({
 
   function alterar(mudanca: Partial<RascunhoDaPublicacao>) {
     setRascunho((atual) => ({ ...atual, ...mudanca }));
+    setErros((atuais) => tirarErros(atuais, Object.keys(mudanca)));
   }
 
   function alternarSecao(rotulo: string, marcada: boolean) {
+    setErros((atuais) => tirarErros(atuais, ["secoes"]));
     setRascunho((atual) => ({
       ...atual,
       secoes: marcada
@@ -118,7 +121,7 @@ export default function FormularioDaPublicacao({
             rows={6}
             value={rascunho.descricao}
             onChange={(evento) => alterar({ descricao: evento.target.value })}
-            className={`${CLASSES_DO_CONTROLE} resize-y py-2`}
+            className={CLASSES_DA_CAIXA_DE_TEXTO}
           />
         )}
       </MolduraDoCampo>

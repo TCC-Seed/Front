@@ -281,8 +281,11 @@ async function preencher(campos: {
   if (campos.descricao !== undefined) {
     await usuario.type(screen.getByLabelText("Descrição (opcional)"), campos.descricao);
   }
-  for (const secao of campos.secoes ?? []) {
-    await usuario.click(screen.getByRole("checkbox", { name: secao }));
+  if (campos.secoes?.length) {
+    await usuario.click(screen.getByRole("button", { name: "Escolher seções" }));
+    for (const secao of campos.secoes) {
+      await usuario.click(screen.getByRole("checkbox", { name: secao }));
+    }
   }
   return usuario;
 }
@@ -335,6 +338,39 @@ describe("criar evento (RF-11 a RF-13, RF-16)", () => {
     expect(screen.getByText("Marque ao menos uma seção.")).toBeInTheDocument();
     expect(screen.getByLabelText("Título")).toHaveFocus();
     expect(api.corpos).toEqual([]);
+  });
+
+  it("o aviso some ao editar o campo (RF-4)", async () => {
+    const api = eventosNaApi([]);
+    abrirNaConta(`${EVENTOS}/novo`, "funcionario", ...api.manipuladores);
+    await screen.findByRole("heading", { level: 1, name: "Novo evento" });
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "Salvar evento" }));
+    expect(screen.getByText("Informe o título.")).toBeInTheDocument();
+    await usuario.type(screen.getByLabelText("Título"), "R");
+    expect(screen.queryByText("Informe o título.")).not.toBeInTheDocument();
+    expect(screen.getByText("Marque ao menos uma seção.")).toBeInTheDocument();
+  });
+
+  it("Limpar tira a data de fim e o horário (RF-3)", async () => {
+    const api = eventosNaApi([]);
+    abrirNaConta(`${EVENTOS}/novo`, "funcionario", ...api.manipuladores);
+    await screen.findByRole("heading", { level: 1, name: "Novo evento" });
+    expect(screen.queryByRole("button", { name: "Limpar a data de fim" })).not.toBeInTheDocument();
+    const usuario = await preencher({
+      titulo: "Semana de jogos",
+      dataInicio: "2027-01-15",
+      dataFim: "2027-01-17",
+      hora: "14:00",
+      secoes: ["Lazer e recreação"],
+    });
+    await usuario.click(screen.getByRole("button", { name: "Limpar a data de fim" }));
+    await usuario.click(screen.getByRole("button", { name: "Limpar o horário de início" }));
+    expect(screen.getByLabelText("Data de fim (opcional)")).toHaveValue("");
+    expect(screen.getByLabelText("Horário de início (opcional)")).toHaveValue("");
+    await usuario.click(screen.getByRole("button", { name: "Salvar evento" }));
+    expect(await screen.findByText("Evento criado.")).toBeInTheDocument();
+    expect(api.corpos[0]).toMatchObject({ dataFim: null, horaInicio: null });
   });
 
   it("sem conexão, avisa e fica no formulário", async () => {
