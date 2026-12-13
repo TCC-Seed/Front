@@ -147,7 +147,10 @@ async function preencher(titulo: string, descricao: string, secoes: string[]) {
   const usuario = userEvent.setup();
   if (titulo) await usuario.type(screen.getByLabelText("Título"), titulo);
   if (descricao) await usuario.type(screen.getByLabelText("Descrição"), descricao);
-  for (const secao of secoes) await usuario.click(screen.getByRole("checkbox", { name: secao }));
+  if (secoes.length > 0) {
+    await usuario.click(screen.getByRole("button", { name: "Escolher seções" }));
+    for (const secao of secoes) await usuario.click(screen.getByRole("checkbox", { name: secao }));
+  }
   return usuario;
 }
 
@@ -223,7 +226,7 @@ describe("editar e excluir (RF-9, RF-10)", () => {
     await userEvent.click(await screen.findByRole("link", { name: "Editar Misto" }));
     const titulo = await screen.findByLabelText("Título");
     expect(titulo).toHaveValue("Misto");
-    expect(screen.getByRole("checkbox", { name: "Hidratação" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Tirar Hidratação" })).toBeInTheDocument();
     await userEvent.clear(titulo);
     await userEvent.type(titulo, "Misto novo");
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));

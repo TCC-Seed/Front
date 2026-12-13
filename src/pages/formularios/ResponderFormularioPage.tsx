@@ -7,7 +7,7 @@ import Carregando from "@/components/estado/Carregando";
 import DialogoDeConfirmacao from "@/components/estado/DialogoDeConfirmacao";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import Vazio from "@/components/estado/Vazio";
-import MolduraDoCampo, { CLASSES_DO_CONTROLE } from "@/components/formulario/MolduraDoCampo";
+import MolduraDoCampo, { CLASSES_DA_CAIXA_DE_TEXTO } from "@/components/formulario/MolduraDoCampo";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
 import {
   atualizarResposta,
@@ -152,7 +152,7 @@ function Respostas({ formulario, anterior, username }: Props) {
                 onChange={(evento) =>
                   setRascunho((atual) => ({ ...atual, [pergunta.id]: evento.target.value }))
                 }
-                className={`${CLASSES_DO_CONTROLE} resize-y py-2`}
+                className={CLASSES_DA_CAIXA_DE_TEXTO}
               />
             )}
           </MolduraDoCampo>

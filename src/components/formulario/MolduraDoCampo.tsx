@@ -3,6 +3,9 @@ import { useId, type ReactNode } from "react";
 export const CLASSES_DO_CONTROLE =
   "min-h-11 w-full border-b-2 border-tinta bg-transparent px-1 text-lg outline-none focus-visible:border-menta-escuro aria-invalid:border-red-700";
 
+export const CLASSES_DA_CAIXA_DE_TEXTO =
+  "mt-1 w-full resize-y rounded-lg border-2 border-tinta bg-transparent p-2 text-lg outline-none focus-visible:border-menta-escuro aria-invalid:border-red-700";
+
 type PropsDoControle = {
   id: string;
   "aria-invalid": true | undefined;

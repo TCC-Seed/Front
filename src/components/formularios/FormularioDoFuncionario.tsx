@@ -87,7 +87,14 @@ export default function FormularioDoFuncionario({
     setPerguntas((atuais) => [...atuais, { chave: proximaChave.current++, texto: "" }]);
   }
 
-  function alterar(chave: number, texto: string) {
+  function alterar(chave: number, posicao: number, texto: string) {
+    setErros(({ porPergunta, perguntas: _geral, ...resto }) => {
+      if (!porPergunta?.[posicao]) return resto;
+      const outras = Object.fromEntries(
+        Object.entries(porPergunta).filter(([indice]) => Number(indice) !== posicao),
+      );
+      return { ...resto, porPergunta: outras };
+    });
     setPerguntas((atuais) =>
       atuais.map((pergunta) => (pergunta.chave === chave ? { ...pergunta, texto } : pergunta)),
     );
@@ -133,7 +140,10 @@ export default function FormularioDoFuncionario({
         name="titulo"
         value={titulo}
         erro={erros.titulo}
-        onChange={(evento) => setTitulo(evento.target.value)}
+        onChange={(evento) => {
+          setTitulo(evento.target.value);
+          setErros(({ titulo: _titulo, ...resto }) => resto);
+        }}
       />
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-2 font-titulo text-xl font-bold">Perguntas</legend>
@@ -162,7 +172,7 @@ export default function FormularioDoFuncionario({
                     name={`pergunta-${chave}`}
                     value={texto}
                     erro={erros.porPergunta?.[posicao]}
-                    onChange={(evento) => alterar(chave, evento.target.value)}
+                    onChange={(evento) => alterar(chave, posicao, evento.target.value)}
                   />
                   <div className="flex gap-2">
                     <button
