@@ -1,0 +1,224 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, Lock, Plus, X } from "lucide-react";
+import { useRef, useState, type SubmitEvent } from "react";
+import { useNavigate } from "react-router";
+import CampoDeTexto from "@/components/formulario/CampoDeTexto";
+import { ErroApi, ErroDeRede } from "@/lib/api/erros";
+import type { PedidoDeFormulario } from "@/lib/api/formularios";
+import { useFocoNoErro } from "@/lib/conta/useFocoNoErro";
+import {
+  CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO,
+  chaveDosFormularios,
+} from "@/lib/formularios/caminhos";
+import {
+  temErros,
+  validarFormulario,
+  type ErrosDoFormulario,
+  type RascunhoDoFormulario,
+} from "@/lib/formularios/validacao";
+
+type Props = {
+  username: string;
+  inicial: RascunhoDoFormulario;
+  travadas?: boolean;
+  rotuloDoEnviar: string;
+  avisoDeSucesso: string;
+  salvar: (pedido: PedidoDeFormulario) => Promise<unknown>;
+};
+
+type PerguntaNoEditor = { chave: number; texto: string };
+
+function mensagemGeral(erro: unknown) {
+  if (erro instanceof ErroDeRede) return "Sem conexão. Conecte-se para salvar o formulário.";
+  if (erro instanceof ErroApi && erro.status === 409) {
+    return "Já há respostas: as perguntas não mudam mais.";
+  }
+  if (erro instanceof ErroApi && Object.keys(erro.campos).length > 0) return undefined;
+  return "Não foi possível salvar agora. Tente de novo.";
+}
+
+function errosDaApi(erro: unknown): ErrosDoFormulario {
+  if (!(erro instanceof ErroApi)) return {};
+  const { titulo, perguntas } = erro.campos;
+  return { ...(titulo && { titulo }), ...(perguntas && { perguntas }) };
+}
+
+const BOTAO_PEQUENO =
+  "grid size-11 place-items-center rounded-full border-2 border-tinta/30 focus-visible:outline-2 focus-visible:outline-tinta disabled:opacity-30";
+
+export default function FormularioDoFuncionario({
+  username,
+  inicial,
+  travadas = false,
+  rotuloDoEnviar,
+  avisoDeSucesso,
+  salvar,
+}: Props) {
+  const navegar = useNavigate();
+  const clienteDeConsultas = useQueryClient();
+  const proximaChave = useRef(inicial.perguntas.length);
+  const [titulo, setTitulo] = useState(inicial.titulo);
+  const [perguntas, setPerguntas] = useState<PerguntaNoEditor[]>(() =>
+    inicial.perguntas.map((texto, chave) => ({ chave, texto })),
+  );
+  const [erros, setErros] = useState<ErrosDoFormulario>({});
+  const enviando = useRef(false);
+  const { recipiente, focarNoErro } = useFocoNoErro<HTMLFormElement>();
+
+  const gravacao = useMutation({
+    mutationFn: salvar,
+    onSuccess: async () => {
+      await clienteDeConsultas.invalidateQueries({ queryKey: chaveDosFormularios(username) });
+      await navegar(CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO, {
+        replace: true,
+        state: { avisoDosFormularios: avisoDeSucesso },
+      });
+    },
+    onError: (erro) => {
+      setErros(errosDaApi(erro));
+      focarNoErro();
+    },
+    onSettled: () => {
+      enviando.current = false;
+    },
+  });
+
+  function adicionar() {
+    setPerguntas((atuais) => [...atuais, { chave: proximaChave.current++, texto: "" }]);
+  }
+
+  function alterar(chave: number, texto: string) {
+    setPerguntas((atuais) =>
+      atuais.map((pergunta) => (pergunta.chave === chave ? { ...pergunta, texto } : pergunta)),
+    );
+  }
+
+  function remover(chave: number) {
+    setPerguntas((atuais) => atuais.filter((pergunta) => pergunta.chave !== chave));
+  }
+
+  function mover(posicao: number, deslocamento: number) {
+    setPerguntas((atuais) => {
+      const destino = posicao + deslocamento;
+      const copia = [...atuais];
+      const [movida] = copia.splice(posicao, 1);
+      if (movida) copia.splice(destino, 0, movida);
+      return copia;
+    });
+  }
+
+  function aoEnviar(evento: SubmitEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (enviando.current) return;
+    const rascunho = { titulo, perguntas: perguntas.map(({ texto }) => texto) };
+    const errosDoRascunho = validarFormulario(rascunho);
+    setErros(errosDoRascunho);
+    if (temErros(errosDoRascunho)) {
+      focarNoErro();
+      return;
+    }
+    enviando.current = true;
+    gravacao.mutate({
+      titulo: titulo.trim(),
+      perguntas: rascunho.perguntas.map((texto) => ({ enunciado: texto.trim() })),
+    });
+  }
+
+  const geral = gravacao.isError ? mensagemGeral(gravacao.error) : undefined;
+
+  return (
+    <form ref={recipiente} noValidate onSubmit={aoEnviar} className="flex flex-col gap-6">
+      <CampoDeTexto
+        rotulo="Título"
+        name="titulo"
+        value={titulo}
+        erro={erros.titulo}
+        onChange={(evento) => setTitulo(evento.target.value)}
+      />
+      <fieldset className="flex flex-col gap-4">
+        <legend className="mb-2 font-titulo text-xl font-bold">Perguntas</legend>
+        {travadas ? (
+          <>
+            <p className="flex items-start gap-2 rounded-xl bg-tinta/5 px-4 py-3">
+              <Lock aria-hidden className="mt-0.5 size-5 shrink-0" />
+              Já há respostas: as perguntas não mudam mais.
+            </p>
+            <ol
+              aria-label="Perguntas do formulário"
+              className="flex list-decimal flex-col gap-2 pl-6"
+            >
+              {perguntas.map(({ chave, texto }) => (
+                <li key={chave}>{texto}</li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <>
+            <ol aria-label="Perguntas do formulário" className="flex flex-col gap-4">
+              {perguntas.map(({ chave, texto }, posicao) => (
+                <li key={chave} className="flex flex-col gap-2">
+                  <CampoDeTexto
+                    rotulo={`Pergunta ${posicao + 1}`}
+                    name={`pergunta-${chave}`}
+                    value={texto}
+                    erro={erros.porPergunta?.[posicao]}
+                    onChange={(evento) => alterar(chave, evento.target.value)}
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      aria-label={`Subir a pergunta ${posicao + 1}`}
+                      disabled={posicao === 0}
+                      onClick={() => mover(posicao, -1)}
+                      className={BOTAO_PEQUENO}
+                    >
+                      <ArrowUp aria-hidden className="size-5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Descer a pergunta ${posicao + 1}`}
+                      disabled={posicao === perguntas.length - 1}
+                      onClick={() => mover(posicao, 1)}
+                      className={BOTAO_PEQUENO}
+                    >
+                      <ArrowDown aria-hidden className="size-5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remover a pergunta ${posicao + 1}`}
+                      onClick={() => remover(chave)}
+                      className={`${BOTAO_PEQUENO} border-red-700/40 text-red-700`}
+                    >
+                      <X aria-hidden className="size-5" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {erros.perguntas && <p className="text-sm text-red-700">{erros.perguntas}</p>}
+            <button
+              type="button"
+              onClick={adicionar}
+              className="flex min-h-11 w-fit items-center gap-2 rounded-full border-2 border-tinta px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta"
+            >
+              <Plus aria-hidden className="size-5" />
+              Adicionar pergunta
+            </button>
+          </>
+        )}
+      </fieldset>
+      {geral && (
+        <p role="alert" className="font-semibold text-red-700">
+          {geral}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={gravacao.isPending}
+        className="min-h-12 rounded-full bg-menta px-6 font-bold text-tinta shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-menta-escuro disabled:opacity-70"
+      >
+        {gravacao.isPending ? "Salvando…" : rotuloDoEnviar}
+      </button>
+    </form>
+  );
+}
