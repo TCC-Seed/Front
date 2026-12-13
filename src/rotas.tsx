@@ -30,6 +30,9 @@ import ExcluirContaPage from "@/pages/conta/ExcluirContaPage";
 import DetalheDoRegistroPage from "@/pages/DetalheDoRegistroPage";
 import EstatisticaPage from "@/pages/EstatisticaPage";
 import FaqPage from "@/pages/FaqPage";
+import ChaveDaIesPage from "@/pages/ferramentas/ChaveDaIesPage";
+import ComunicadoPage from "@/pages/ferramentas/ComunicadoPage";
+import { ROTA_DO_COMUNICADO } from "@/lib/ferramentas/caminhos";
 import FormulariosPage from "@/pages/formularios/FormulariosPage";
 import EditarFormularioPage from "@/pages/formularios/EditarFormularioPage";
 import NovoFormularioPage from "@/pages/formularios/NovoFormularioPage";
@@ -108,6 +111,7 @@ export const rotas: RouteObject[] = [
           comLayout(TELAS_DO_FUNCIONARIO, [
             { path: ROTA_DA_NOVA_PUBLICACAO, element: <NovaPublicacaoPage /> },
             { path: ROTA_DA_EDICAO_DA_PUBLICACAO, element: <EditarPublicacaoPage /> },
+            { path: ROTA_DO_COMUNICADO, element: <ComunicadoPage /> },
             { path: ROTA_DO_NOVO_FORMULARIO, element: <NovoFormularioPage /> },
             { path: ROTA_DAS_RESPOSTAS, element: <RespostasDoFormularioPage /> },
             { path: ROTA_DA_EDICAO_DO_FORMULARIO, element: <EditarFormularioPage /> },
@@ -127,6 +131,7 @@ export const rotas: RouteObject[] = [
               { path: `${TELA_DA_CONTA.caminho}/dados`, element: <MeusDadosPage /> },
               { path: `${TELA_DA_CONTA.caminho}/senha`, element: <TrocarSenhaPage /> },
               { path: `${TELA_DA_CONTA.caminho}/excluir`, element: <ExcluirContaPage /> },
+              { path: `${TELA_DA_CONTA.caminho}/chave`, element: <ChaveDaIesPage /> },
             ],
           },
         ],
