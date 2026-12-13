@@ -1,4 +1,6 @@
+import { Megaphone } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import Carregando from "@/components/estado/Carregando";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import Vazio from "@/components/estado/Vazio";
@@ -10,6 +12,7 @@ import MediasPorSecao from "@/components/painel/MediasPorSecao";
 import SeletorDePeriodo from "@/components/painel/SeletorDePeriodo";
 import type { DadosDoPainel } from "@/lib/api/painel";
 import { hojeEmBrasilia } from "@/lib/datas/brasilia";
+import { CAMINHO_DO_COMUNICADO } from "@/lib/ferramentas/caminhos";
 import { PERIODO_INICIAL, type DiasDoPeriodo, type Periodo } from "@/lib/painel/periodo";
 import { anotacoesDoPeriodo, resumirPainel } from "@/lib/painel/resumo";
 import { usePainel } from "@/lib/painel/usePainel";
@@ -25,6 +28,13 @@ export default function PainelPage() {
   return (
     <section className="flex flex-col gap-6 pt-4">
       <h1 className="font-titulo text-2xl font-bold">Painel</h1>
+      <Link
+        to={CAMINHO_DO_COMUNICADO}
+        className="flex min-h-12 w-fit items-center gap-2 rounded-full bg-menta px-6 font-semibold text-tinta shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-menta-escuro"
+      >
+        <Megaphone aria-hidden className="size-5" />
+        Enviar comunicado
+      </Link>
       <SeletorDePeriodo valor={dias} aoEscolher={setDias} />
       {consulta.isPending ? (
         <Carregando mensagem="Carregando o painel…" />

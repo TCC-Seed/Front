@@ -21,22 +21,13 @@ describe("LandingPage", () => {
     );
   });
 
-  it("carrega as fontes do Google só para si, uma vez", () => {
-    const { unmount } = render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>,
-    );
-    unmount();
+  it("não busca fontes fora do app", () => {
     render(
       <MemoryRouter>
         <LandingPage />
       </MemoryRouter>,
     );
-    const folhas = document.head.querySelectorAll(
-      'link[rel="stylesheet"][href^="https://fonts.googleapis.com/css2"]',
-    );
-    expect(folhas).toHaveLength(1);
+    expect(document.head.querySelector('link[href*="fonts.googleapis.com"]')).toBeNull();
   });
 
   it("sem a conta excluída, não mostra a faixa", () => {
@@ -57,12 +48,13 @@ describe("LandingPage", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Sua conta foi excluída.");
   });
 
-  it("marca a página para o fundo escuro ficar só na landing", () => {
-    const { container } = render(
+  it("organiza a página em conteúdo principal e rodapé", () => {
+    render(
       <MemoryRouter>
         <LandingPage />
       </MemoryRouter>,
     );
-    expect(container.querySelector("[data-landing]")).not.toBeNull();
+    expect(screen.getByRole("main")).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
   });
 });

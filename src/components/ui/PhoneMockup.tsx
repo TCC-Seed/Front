@@ -1,171 +1,86 @@
-import SeedLogo from "./SeedLogo";
+import {
+  Annoyed,
+  CalendarDays,
+  ChartLine,
+  ClipboardList,
+  Frown,
+  House,
+  Laugh,
+  Leaf,
+  Meh,
+  Smile,
+} from "lucide-react";
 
-const STATS = [
-  { label: "Humor", value: 82, color: "#4ade80" },
-  { label: "Sono", value: 67, color: "#2dd4bf" },
-  { label: "Atividade", value: 54, color: "#a78bfa" },
+const CARINHAS = [
+  { Icone: Frown, cor: "bg-humor-5" },
+  { Icone: Annoyed, cor: "bg-humor-4" },
+  { Icone: Meh, cor: "bg-humor-3" },
+  { Icone: Smile, cor: "bg-humor-2" },
+  { Icone: Laugh, cor: "bg-humor-1" },
 ];
 
-const MOODS = ["😔", "😐", "🙂", "😊", "😄"];
+const SECOES = [
+  { nome: "Sono", nota: "bg-humor-2" },
+  { nome: "Alimentação", nota: "bg-humor-1" },
+  { nome: "Atividade física", nota: "bg-humor-3" },
+];
+
+const ABAS = [ChartLine, ClipboardList, Leaf, CalendarDays, House];
 
 export default function PhoneMockup() {
   return (
-    <div style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
-      <div
-        style={{
-          width: "260px",
-          background: "#161c24",
-          border: "1.5px solid #2a3540",
-          borderRadius: "36px",
-          padding: "24px 20px",
-          boxShadow: "0 0 80px rgba(74,222,128,0.1), 0 40px 80px rgba(0,0,0,0.5)",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: "20px" }}>
-          <div
-            style={{ width: "60px", height: "6px", background: "#2a3540", borderRadius: "3px" }}
-          />
+    <figure
+      aria-label="Prévia da tela de registro do Seed"
+      className="mx-auto w-64 overflow-hidden rounded-[2.5rem] border-8 border-tinta bg-white shadow-2xl"
+    >
+      <div aria-hidden>
+        <div className="bg-menta px-4 pt-3 text-center">
+          <div className="mx-auto mb-2 h-1.5 w-14 rounded-full bg-tinta/80" />
+          <p className="font-marca text-xl text-tinta">Seed</p>
         </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "20px" }}>
-          <SeedLogo size={28} />
-          <span
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "16px",
-              color: "#e8f0ea",
-              fontWeight: 600,
-            }}
-          >
-            seed
-          </span>
-          <span
-            style={{
-              marginLeft: "auto",
-              fontFamily: "var(--font-mono)",
-              fontSize: "11px",
-              color: "#4ade80",
-            }}
-          >
-            online
-          </span>
-        </div>
-
-        <div
-          style={{
-            background: "rgba(74,222,128,0.06)",
-            border: "1px solid rgba(74,222,128,0.12)",
-            borderRadius: "12px",
-            padding: "16px",
-            marginBottom: "16px",
-          }}
+        <svg
+          viewBox="0 0 400 40"
+          preserveAspectRatio="none"
+          className="block h-5 w-full text-menta"
         >
-          <p
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: "11px",
-              color: "#6b8a99",
-              marginBottom: "10px",
-            }}
-          >
-            Como você está hoje?
-          </p>
-          <div style={{ display: "flex", gap: "8px" }}>
-            {MOODS.map((emoji, i) => (
-              <div
-                key={i}
-                style={{
-                  flex: 1,
-                  background: i === 3 ? "rgba(74,222,128,0.2)" : "rgba(255,255,255,0.04)",
-                  borderRadius: "8px",
-                  height: "36px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "16px",
-                  border: i === 3 ? "1px solid rgba(74,222,128,0.3)" : "1px solid transparent",
-                }}
+          <path d="M0 0H400V14Q220 56 0 10Z" fill="currentColor" />
+        </svg>
+        <div className="space-y-3 px-4 pb-3">
+          <p className="font-titulo text-base font-bold text-tinta">Como você está hoje?</p>
+          <div className="flex justify-between">
+            {CARINHAS.map(({ Icone, cor }, i) => (
+              <span
+                key={cor}
+                className={`grid size-8 place-items-center rounded-full ${cor} ${i === 3 ? "ring-2 ring-tinta ring-offset-2" : "opacity-60"}`}
               >
-                {emoji}
-              </div>
+                <Icone className="size-5 text-tinta" strokeWidth={2} />
+              </span>
             ))}
           </div>
-        </div>
-
-        <p
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "10px",
-            color: "#6b8a99",
-            marginBottom: "10px",
-            letterSpacing: "0.06em",
-          }}
-        >
-          HOJE — BEM-ESTAR
-        </p>
-
-        {STATS.map((s) => (
-          <div key={s.label} style={{ marginBottom: "10px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-              <span style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "#a8bfb0" }}>
-                {s.label}
-              </span>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: s.color }}>
-                {s.value}%
-              </span>
-            </div>
-            <div
-              style={{
-                height: "4px",
-                background: "#2a3540",
-                borderRadius: "2px",
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  width: `${s.value}%`,
-                  height: "100%",
-                  background: s.color,
-                  borderRadius: "2px",
-                }}
-              />
-            </div>
-          </div>
-        ))}
-
-        <div
-          style={{
-            marginTop: "16px",
-            background: "rgba(45,212,191,0.06)",
-            border: "1px solid rgba(45,212,191,0.15)",
-            borderRadius: "10px",
-            padding: "12px",
-          }}
-        >
-          <p
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: "11px",
-              color: "#2dd4bf",
-              marginBottom: "4px",
-              fontWeight: 500,
-            }}
-          >
-            💡 Dica do dia
-          </p>
-          <p
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: "11px",
-              color: "#a8bfb0",
-              lineHeight: 1.5,
-            }}
-          >
+          <ul className="space-y-2">
+            {SECOES.map((s) => (
+              <li
+                key={s.nome}
+                className="flex items-center justify-between rounded-2xl bg-white px-3 py-2 text-sm text-tinta shadow-sm ring-1 ring-tinta/10"
+              >
+                {s.nome}
+                <span className={`size-4 rounded-full ${s.nota}`} />
+              </li>
+            ))}
+          </ul>
+          <p className="rounded-2xl bg-menta/20 px-3 py-2 text-xs leading-relaxed text-tinta">
             Faça uma pausa de 5 min entre estudos para respirar.
           </p>
         </div>
+        <div className="flex justify-around border-t border-tinta/10 py-2.5 text-tinta">
+          {ABAS.map((Icone, i) => (
+            <Icone
+              key={i}
+              className={`size-5 ${i === 2 ? "text-menta-escuro" : "text-tinta/60"}`}
+            />
+          ))}
+        </div>
       </div>
-    </div>
+    </figure>
   );
 }
