@@ -299,7 +299,10 @@ describe("formulários do funcionário (RF-3 a RF-7)", () => {
         metodo: "POST",
         corpo: {
           titulo: "Semana de provas",
-          perguntas: [{ enunciado: "Como foi a semana?" }, { enunciado: "O que ajudaria?" }],
+          perguntas: [
+            { enunciado: "Como foi a semana?", tipo: "TEXTO" },
+            { enunciado: "O que ajudaria?", tipo: "TEXTO" },
+          ],
           prazo: null,
         },
       },
@@ -341,7 +344,10 @@ describe("formulários do funcionário (RF-3 a RF-7)", () => {
         metodo: "PUT",
         corpo: {
           titulo: "Provas finais",
-          perguntas: [{ enunciado: "Como foi a semana?" }, { enunciado: "O que ajudaria?" }],
+          perguntas: [
+            { enunciado: "Como foi a semana?", tipo: "TEXTO" },
+            { enunciado: "O que ajudaria?", tipo: "TEXTO" },
+          ],
           prazo: null,
         },
       },
@@ -457,7 +463,11 @@ describe("prazo e encerramento do formulário (ajuste de 13/12)", () => {
     expect(api.corpos).toEqual([
       {
         metodo: "POST",
-        corpo: { titulo: "Provas", perguntas: [{ enunciado: "Como foi?" }], prazo: "2099-12-31" },
+        corpo: {
+          titulo: "Provas",
+          perguntas: [{ enunciado: "Como foi?", tipo: "TEXTO" }],
+          prazo: "2099-12-31",
+        },
       },
     ]);
   });
@@ -531,5 +541,126 @@ describe("prazo e encerramento do formulário (ajuste de 13/12)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "O formulário não aceita mais respostas.",
     );
+  });
+});
+
+describe("pergunta de escala de 1 a 5 (ajuste de 16/12)", () => {
+  const COM_ESCALA: FormularioPersonalizado = {
+    ...PROVAS,
+    perguntas: [
+      { id: 10, enunciado: "Como foi a semana?", tipo: "ESCALA" },
+      { id: 11, enunciado: "O que ajudaria?", tipo: "TEXTO" },
+    ],
+  };
+
+  it("o funcionário escolhe a escala numa pergunta e o tipo vai no pedido", async () => {
+    const api = apiDoFuncionario([]);
+    abrirNaConta(`${DO_FUNCIONARIO}/novo`, "funcionario", ...api.manipuladores);
+    const usuario = userEvent.setup();
+    await usuario.type(await screen.findByLabelText("Título"), "Semana de provas");
+    await usuario.type(screen.getByLabelText("Pergunta 1"), "Como foi a semana?");
+    const tipos = screen.getByRole("group", { name: "Tipo de resposta da pergunta 1" });
+    expect(within(tipos).getByRole("radio", { name: "Texto livre" })).toBeChecked();
+    await usuario.click(within(tipos).getByRole("radio", { name: "Escala de 1 a 5" }));
+    expect(screen.getByText(/responde com as carinhas, de 1 \(Muito ruim\)/)).toBeVisible();
+    await usuario.click(screen.getByRole("button", { name: "Adicionar pergunta" }));
+    await usuario.type(screen.getByLabelText("Pergunta 2"), "O que ajudaria?");
+    await usuario.click(screen.getByRole("button", { name: "Salvar formulário" }));
+
+    expect(await screen.findByText("Formulário criado.")).toBeVisible();
+    expect(api.corpos).toEqual([
+      {
+        metodo: "POST",
+        corpo: {
+          titulo: "Semana de provas",
+          perguntas: [
+            { enunciado: "Como foi a semana?", tipo: "ESCALA" },
+            { enunciado: "O que ajudaria?", tipo: "TEXTO" },
+          ],
+          prazo: null,
+        },
+      },
+    ]);
+  });
+
+  it("na edição, a escala aparece travada e volta no pedido", async () => {
+    const api = apiDoFuncionario([COM_ESCALA]);
+    abrirNaConta(`${DO_FUNCIONARIO}/1/editar`, "funcionario", ...api.manipuladores);
+    const lista = await screen.findByRole("list", { name: "Perguntas do formulário" });
+    expect(
+      within(lista)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Como foi a semana? (escala de 1 a 5)", "O que ajudaria?"]);
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("Formulário atualizado.")).toBeVisible();
+    expect(api.corpos[0]?.corpo).toMatchObject({
+      perguntas: [
+        { enunciado: "Como foi a semana?", tipo: "ESCALA" },
+        { enunciado: "O que ajudaria?", tipo: "TEXTO" },
+      ],
+    });
+  });
+
+  it("a estudante responde com as carinhas, e tocar de novo desmarca", async () => {
+    const api = apiDoEstudante([resumo(1, "Semana de provas", "nao_respondido")], [], COM_ESCALA);
+    abrirNaConta(`${DO_ESTUDANTE}/1`, "estudante", ...api.manipuladores);
+    const escala = await screen.findByRole("group", { name: "Como foi a semana?" });
+    const bom = within(escala).getByRole("radio", { name: "4, Bom" });
+    await userEvent.click(bom);
+    expect(bom).toBeChecked();
+    await userEvent.click(bom);
+    expect(bom).not.toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Responda ao menos uma pergunta.");
+    await userEvent.click(within(escala).getByRole("radio", { name: "5, Muito bom" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    expect(await screen.findByText("Resposta enviada.")).toBeVisible();
+    expect(api.corpos[0]?.corpo).toEqual({ respostas: [{ idPergunta: 10, resposta: "5" }] });
+  });
+
+  it("já respondida, abre com a carinha marcada; encerrado, não deixa trocar", async () => {
+    const api = apiDoEstudante(
+      [{ ...resumo(1, "Semana de provas", "incompleto"), aceitaRespostas: false }],
+      [resposta(8, 7, ["3", null])],
+      { ...COM_ESCALA, aceitaRespostas: false, encerradoEm: "2026-12-13T14:54:01" },
+    );
+    abrirNaConta(`${DO_ESTUDANTE}/1`, "estudante", ...api.manipuladores);
+    const escala = await screen.findByRole("group", { name: "Como foi a semana?" });
+    expect(within(escala).getByRole("radio", { name: "3, Regular" })).toBeChecked();
+    for (const carinha of within(escala).getAllByRole("radio")) expect(carinha).toBeDisabled();
+  });
+
+  it("o funcionário vê a média e quantos marcaram cada carinha", async () => {
+    abrirNaConta(
+      `${DO_FUNCIONARIO}/1`,
+      "funcionario",
+      ...apiDoFuncionario(
+        [COM_ESCALA],
+        [
+          resposta(1, 701, ["4", "Café"]),
+          resposta(2, 702, ["5", null]),
+          resposta(3, 703, ["4", ""]),
+          resposta(4, 704, [null, "Dormir"]),
+        ],
+      ).manipuladores,
+    );
+    expect(await screen.findByText("4 estudantes responderam.")).toBeVisible();
+    const escala = screen.getByRole("region", { name: "Como foi a semana?" });
+    expect(within(escala).getByText("4,3")).toBeVisible();
+    expect(within(escala).getByText(/de 5 · Bom/)).toBeVisible();
+    expect(within(escala).getByText("3 estudantes responderam")).toBeVisible();
+    const linhas = within(escala)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(linhas).toEqual(["Muito bom1", "Bom2", "Regular0", "Ruim0", "Muito ruim0"]);
+    const texto = screen.getByRole("region", { name: "O que ajudaria?" });
+    expect(
+      within(texto)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent)
+        .toSorted(),
+    ).toEqual(["Café", "Dormir"]);
   });
 });

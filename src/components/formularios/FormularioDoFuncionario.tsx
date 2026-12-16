@@ -9,6 +9,11 @@ import type { PedidoDeFormulario } from "@/lib/api/formularios";
 import { useFocoNoErro } from "@/lib/conta/useFocoNoErro";
 import { hojeEmBrasilia } from "@/lib/datas/brasilia";
 import {
+  ROTULOS_DOS_TIPOS,
+  TIPOS_DE_PERGUNTA,
+  type TipoDaPergunta,
+} from "@/lib/formularios/escala";
+import {
   CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO,
   chaveDosFormularios,
 } from "@/lib/formularios/caminhos";
@@ -29,7 +34,7 @@ type Props = {
   salvar: (pedido: PedidoDeFormulario) => Promise<unknown>;
 };
 
-type PerguntaNoEditor = { chave: number; texto: string };
+type PerguntaNoEditor = { chave: number; texto: string; tipo: TipoDaPergunta };
 
 function mensagemGeral(erro: unknown) {
   if (erro instanceof ErroDeRede) return "Sem conexão. Conecte-se para salvar o formulário.";
@@ -69,7 +74,11 @@ export default function FormularioDoFuncionario({
   const [prazo, setPrazo] = useState(prazoSalvo);
   const hoje = hojeEmBrasilia();
   const [perguntas, setPerguntas] = useState<PerguntaNoEditor[]>(() =>
-    inicial.perguntas.map((texto, chave) => ({ chave, texto })),
+    inicial.perguntas.map((texto, chave) => ({
+      chave,
+      texto,
+      tipo: inicial.tipos?.[chave] ?? "TEXTO",
+    })),
   );
   const [erros, setErros] = useState<ErrosDoFormulario>({});
   const enviando = useRef(false);
@@ -94,7 +103,10 @@ export default function FormularioDoFuncionario({
   });
 
   function adicionar() {
-    setPerguntas((atuais) => [...atuais, { chave: proximaChave.current++, texto: "" }]);
+    setPerguntas((atuais) => [
+      ...atuais,
+      { chave: proximaChave.current++, texto: "", tipo: "TEXTO" },
+    ]);
   }
 
   function alterar(chave: number, posicao: number, texto: string) {
@@ -107,6 +119,12 @@ export default function FormularioDoFuncionario({
     });
     setPerguntas((atuais) =>
       atuais.map((pergunta) => (pergunta.chave === chave ? { ...pergunta, texto } : pergunta)),
+    );
+  }
+
+  function mudarTipo(chave: number, tipo: TipoDaPergunta) {
+    setPerguntas((atuais) =>
+      atuais.map((pergunta) => (pergunta.chave === chave ? { ...pergunta, tipo } : pergunta)),
     );
   }
 
@@ -139,7 +157,7 @@ export default function FormularioDoFuncionario({
     enviando.current = true;
     gravacao.mutate({
       titulo: titulo.trim(),
-      perguntas: rascunho.perguntas.map((texto) => ({ enunciado: texto.trim() })),
+      perguntas: perguntas.map(({ texto, tipo }) => ({ enunciado: texto.trim(), tipo })),
       prazo: prazo || null,
     });
   }
@@ -196,15 +214,20 @@ export default function FormularioDoFuncionario({
               aria-label="Perguntas do formulário"
               className="flex list-decimal flex-col gap-2 pl-6"
             >
-              {perguntas.map(({ chave, texto }) => (
-                <li key={chave}>{texto}</li>
+              {perguntas.map(({ chave, texto, tipo }) => (
+                <li key={chave}>
+                  {texto}
+                  {tipo === "ESCALA" && (
+                    <span className="text-sm text-tinta/70"> (escala de 1 a 5)</span>
+                  )}
+                </li>
               ))}
             </ol>
           </>
         ) : (
           <>
             <ol aria-label="Perguntas do formulário" className="flex flex-col gap-4">
-              {perguntas.map(({ chave, texto }, posicao) => (
+              {perguntas.map(({ chave, texto, tipo: tipoAtual }, posicao) => (
                 <li key={chave} className="flex flex-col gap-2">
                   <CampoDeTexto
                     rotulo={`Pergunta ${posicao + 1}`}
@@ -213,6 +236,30 @@ export default function FormularioDoFuncionario({
                     erro={erros.porPergunta?.[posicao]}
                     onChange={(evento) => alterar(chave, posicao, evento.target.value)}
                   />
+                  <fieldset className="flex flex-wrap gap-2">
+                    <legend className="sr-only">{`Tipo de resposta da pergunta ${posicao + 1}`}</legend>
+                    {TIPOS_DE_PERGUNTA.map((tipo) => (
+                      <label
+                        key={tipo}
+                        className="flex min-h-11 cursor-pointer items-center rounded-full border-2 border-tinta/30 px-4 text-sm font-semibold has-checked:border-tinta has-checked:bg-menta/40 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-tinta"
+                      >
+                        <input
+                          type="radio"
+                          name={`tipo-${chave}`}
+                          value={tipo}
+                          checked={tipoAtual === tipo}
+                          onChange={() => mudarTipo(chave, tipo)}
+                          className="sr-only"
+                        />
+                        {ROTULOS_DOS_TIPOS[tipo]}
+                      </label>
+                    ))}
+                  </fieldset>
+                  {tipoAtual === "ESCALA" && (
+                    <p className="text-sm text-tinta/80">
+                      O estudante responde com as carinhas, de 1 (Muito ruim) a 5 (Muito bom).
+                    </p>
+                  )}
                   <div className="flex gap-2">
                     <button
                       type="button"

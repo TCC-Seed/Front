@@ -1,3 +1,4 @@
+import type { TipoDaPergunta } from "@/lib/formularios/escala";
 import { api } from "./cliente";
 import { buscarTodasAsPaginas, LIMITE_DE_PAGINAS, type Pagina } from "./paginas";
 
@@ -13,7 +14,7 @@ export type ResumoDoFormulario = {
   aceitaRespostas?: boolean;
 };
 
-export type Pergunta = { id: number; enunciado: string };
+export type Pergunta = { id: number; enunciado: string; tipo?: TipoDaPergunta | null };
 
 export type FormularioPersonalizado = {
   id: number;
@@ -26,7 +27,7 @@ export type FormularioPersonalizado = {
 
 export type PedidoDeFormulario = {
   titulo: string;
-  perguntas: Array<{ enunciado: string }>;
+  perguntas: Array<{ enunciado: string; tipo: TipoDaPergunta }>;
   prazo: string | null;
 };
 

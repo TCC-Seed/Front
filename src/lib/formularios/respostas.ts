@@ -6,6 +6,7 @@ import type {
   SituacaoDaResposta,
 } from "@/lib/api/formularios";
 import { MINIMO_DE_ESTUDANTES } from "@/lib/painel/resumo";
+import { tipoDaPergunta, type TipoDaPergunta } from "./escala";
 
 export type RascunhoDasRespostas = Readonly<Record<number, string>>;
 
@@ -56,7 +57,12 @@ function embaralhamento(id: number): number {
   return Math.imul(id, 2_654_435_761) >>> 0;
 }
 
-export type RespostasDaPergunta = { idPergunta: number; enunciado: string; textos: string[] };
+export type RespostasDaPergunta = {
+  idPergunta: number;
+  enunciado: string;
+  tipo: TipoDaPergunta;
+  textos: string[];
+};
 
 export type ResumoAnonimo =
   | { estudantes: number; liberado: false }
@@ -75,9 +81,10 @@ export function resumoAnonimo(
   const escolhidas = [...porEstudante.values()].toSorted(
     (a, b) => embaralhamento(a.id) - embaralhamento(b.id),
   );
-  const perguntas = formulario.perguntas.map(({ id, enunciado }) => ({
+  const perguntas = formulario.perguntas.map(({ id, enunciado, tipo }) => ({
     idPergunta: id,
     enunciado,
+    tipo: tipoDaPergunta({ tipo }),
     textos: escolhidas.flatMap(({ itens }) => {
       const texto = itens.find((item) => item.idPergunta === id)?.resposta?.trim() ?? "";
       return texto === "" ? [] : [texto];
