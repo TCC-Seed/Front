@@ -8,6 +8,7 @@ import FormularioDoFuncionario from "@/components/formularios/FormularioDoFuncio
 import { ErroApi } from "@/lib/api/erros";
 import { atualizarFormulario, buscarFormularioDaIes } from "@/lib/api/formularios";
 import type { Sessao } from "@/lib/api/tipos";
+import { tipoDaPergunta } from "@/lib/formularios/escala";
 import {
   CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO,
   caminhoDasRespostas,
@@ -44,6 +45,7 @@ export default function EditarFormularioPage() {
         inicial={{
           titulo,
           perguntas: perguntas.map(({ enunciado }) => enunciado),
+          tipos: perguntas.map(tipoDaPergunta),
           prazo: prazo ?? "",
         }}
         travadas

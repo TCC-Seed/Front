@@ -87,6 +87,24 @@ describe("resumo anônimo para o funcionário", () => {
     expect(JSON.stringify(resumo)).not.toContain("idUsuario");
   });
 
+  it("diz o tipo de cada pergunta, texto quando a API não manda", () => {
+    const comEscala: FormularioPersonalizado = {
+      ...FORMULARIO,
+      perguntas: [
+        { id: 10, enunciado: "Como foi?", tipo: "ESCALA" },
+        { id: 11, enunciado: "O que ajudaria?" },
+      ],
+    };
+    const resumo = resumoAnonimo(comEscala, [
+      resposta(1, 7, "2026-12-01", ["4", "a"]),
+      resposta(2, 8, "2026-12-01", ["5", "b"]),
+      resposta(3, 9, "2026-12-01", ["2", null]),
+    ]);
+    if (!resumo.liberado) throw new Error("devia liberar");
+    expect(resumo.perguntas.map(({ tipo }) => tipo)).toEqual(["ESCALA", "TEXTO"]);
+    expect(resumo.perguntas[0]?.textos.toSorted()).toEqual(["2", "4", "5"]);
+  });
+
   it("a ordem não segue a chegada e é a mesma a cada cálculo", () => {
     const respostas = Array.from({ length: 6 }, (_, posicao) =>
       resposta(posicao + 1, posicao + 1, "2026-12-01", [`r${posicao + 1}`, null]),

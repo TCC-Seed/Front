@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Pencil, ShieldCheck, Trash2 } from "lucide-react";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router";
 import TelaDaConta from "@/components/conta/TelaDaConta";
 import Carregando from "@/components/estado/Carregando";
 import DialogoDeConfirmacao from "@/components/estado/DialogoDeConfirmacao";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import Vazio from "@/components/estado/Vazio";
+import ResultadoDaEscala from "@/components/formularios/ResultadoDaEscala";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
 import {
   encerrarFormulario,
@@ -20,7 +21,11 @@ import {
   chaveDoFormulario,
   chaveDosFormularios,
 } from "@/lib/formularios/caminhos";
-import { resumoAnonimo, type ResumoAnonimo } from "@/lib/formularios/respostas";
+import {
+  resumoAnonimo,
+  type RespostasDaPergunta as RespostasDaPerguntaNoResumo,
+  type ResumoAnonimo,
+} from "@/lib/formularios/respostas";
 import { aceitaRespostas, situacaoDoPrazo } from "@/lib/formularios/situacao";
 import { MINIMO_DE_ESTUDANTES } from "@/lib/painel/resumo";
 
@@ -156,26 +161,38 @@ function Resumo({ resumo }: { resumo: ResumoAnonimo }) {
         <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
         Sem nomes e fora da ordem de chegada.
       </p>
-      {resumo.perguntas.map(({ idPergunta, enunciado, textos }) => (
-        <section key={idPergunta} aria-label={enunciado} className="flex flex-col gap-2">
-          <h2 className="font-titulo text-lg font-bold">{enunciado}</h2>
-          {textos.length === 0 ? (
-            <p className="text-tinta/70">Ninguém respondeu esta pergunta.</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {textos.map((texto, posicao) => (
-                <li
-                  key={`${posicao}-${texto}`}
-                  className="rounded-xl bg-white px-4 py-3 whitespace-pre-wrap break-words shadow-sm ring-1 ring-tinta/10"
-                >
-                  {texto}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      {resumo.perguntas.map((pergunta) => (
+        <RespostasDaPergunta key={pergunta.idPergunta} pergunta={pergunta} />
       ))}
     </>
+  );
+}
+
+function RespostasDaPergunta({ pergunta }: { pergunta: RespostasDaPerguntaNoResumo }) {
+  const idDoTitulo = useId();
+  const { enunciado, tipo, textos } = pergunta;
+  return (
+    <section aria-labelledby={idDoTitulo} className="flex flex-col gap-2">
+      <h2 id={idDoTitulo} className="font-titulo text-lg font-bold">
+        {enunciado}
+      </h2>
+      {tipo === "ESCALA" ? (
+        <ResultadoDaEscala respostas={textos} idDoTitulo={idDoTitulo} />
+      ) : textos.length === 0 ? (
+        <p className="text-tinta/70">Ninguém respondeu esta pergunta.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {textos.map((texto, posicao) => (
+            <li
+              key={`${posicao}-${texto}`}
+              className="rounded-xl bg-white px-4 py-3 whitespace-pre-wrap break-words shadow-sm ring-1 ring-tinta/10"
+            >
+              {texto}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

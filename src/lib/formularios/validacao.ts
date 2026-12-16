@@ -1,6 +1,13 @@
+import type { TipoDaPergunta } from "./escala";
+
 export const TAMANHO_MAXIMO_DO_TITULO_DO_FORMULARIO = 100;
 
-export type RascunhoDoFormulario = { titulo: string; perguntas: string[]; prazo?: string };
+export type RascunhoDoFormulario = {
+  titulo: string;
+  perguntas: string[];
+  tipos?: readonly TipoDaPergunta[];
+  prazo?: string;
+};
 
 export type ErrosDoFormulario = {
   titulo?: string;

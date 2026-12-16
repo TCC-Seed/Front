@@ -6,6 +6,7 @@ import TelaDaConta from "@/components/conta/TelaDaConta";
 import Carregando from "@/components/estado/Carregando";
 import ErroComTentarDeNovo from "@/components/estado/ErroComTentarDeNovo";
 import Vazio from "@/components/estado/Vazio";
+import PerguntaDeEscala from "@/components/formularios/PerguntaDeEscala";
 import MolduraDoCampo, { CLASSES_DA_CAIXA_DE_TEXTO } from "@/components/formulario/MolduraDoCampo";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
 import {
@@ -28,6 +29,7 @@ import {
   respostaMaisRecente,
   type RascunhoDasRespostas,
 } from "@/lib/formularios/respostas";
+import { tipoDaPergunta } from "@/lib/formularios/escala";
 import { aceitaRespostas, situacaoDoPrazo } from "@/lib/formularios/situacao";
 
 function mensagemDoEnvio(erro: unknown) {
@@ -97,23 +99,34 @@ function Respostas({ formulario, anterior, username }: Props) {
         </p>
       )}
       <form noValidate onSubmit={aoEnviar} className="flex flex-col gap-6">
-        {formulario.perguntas.map((pergunta) => (
-          <MolduraDoCampo key={pergunta.id} rotulo={pergunta.enunciado}>
-            {(propsDoControle) => (
-              <textarea
-                {...propsDoControle}
-                name={`pergunta-${pergunta.id}`}
-                rows={3}
-                readOnly={!aberto}
-                value={rascunho[pergunta.id] ?? ""}
-                onChange={(evento) =>
-                  setRascunho((atual) => ({ ...atual, [pergunta.id]: evento.target.value }))
-                }
-                className={CLASSES_DA_CAIXA_DE_TEXTO}
-              />
-            )}
-          </MolduraDoCampo>
-        ))}
+        {formulario.perguntas.map((pergunta) =>
+          tipoDaPergunta(pergunta) === "ESCALA" ? (
+            <PerguntaDeEscala
+              key={pergunta.id}
+              enunciado={pergunta.enunciado}
+              nome={`pergunta-${pergunta.id}`}
+              valor={rascunho[pergunta.id] ?? ""}
+              somenteLeitura={!aberto}
+              aoMudar={(valor) => setRascunho((atual) => ({ ...atual, [pergunta.id]: valor }))}
+            />
+          ) : (
+            <MolduraDoCampo key={pergunta.id} rotulo={pergunta.enunciado}>
+              {(propsDoControle) => (
+                <textarea
+                  {...propsDoControle}
+                  name={`pergunta-${pergunta.id}`}
+                  rows={3}
+                  readOnly={!aberto}
+                  value={rascunho[pergunta.id] ?? ""}
+                  onChange={(evento) =>
+                    setRascunho((atual) => ({ ...atual, [pergunta.id]: evento.target.value }))
+                  }
+                  className={CLASSES_DA_CAIXA_DE_TEXTO}
+                />
+              )}
+            </MolduraDoCampo>
+          ),
+        )}
         {semResposta && (
           <p role="alert" className="font-semibold text-red-700">
             Responda ao menos uma pergunta.
