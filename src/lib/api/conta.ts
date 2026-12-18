@@ -2,7 +2,7 @@ import { api } from "./cliente";
 import { CAMINHO_DO_PERFIL } from "./sessao";
 import type { ExclusaoDaConta, Ies, PerfilDo, TipoUsuario } from "./tipos";
 
-export type AlteracoesDoPerfil = Readonly<Partial<Record<string, string>>>;
+export type AlteracoesDoPerfil = Readonly<Partial<Record<string, string | boolean>>>;
 
 export type TrocaDeSenha = { senhaAtual: string; novaSenha: string };
 

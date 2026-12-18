@@ -1,4 +1,4 @@
-import { Menu, X } from "lucide-react";
+import { CircleQuestionMark, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import ConteudoDoFaq from "@/components/faq/ConteudoDoFaq";
 
@@ -36,7 +36,7 @@ export default function PainelDoFaq() {
         onClick={abrir}
         className="grid size-11 place-items-center justify-self-start rounded-full focus-visible:outline-2 focus-visible:outline-tinta"
       >
-        <Menu aria-hidden className="size-8" strokeWidth={2.25} />
+        <CircleQuestionMark aria-hidden className="size-8" strokeWidth={2.25} />
       </button>
       <dialog
         ref={dialogo}

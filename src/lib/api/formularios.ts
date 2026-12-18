@@ -72,6 +72,10 @@ export function encerrarFormulario(id: number) {
   return api<FormularioPersonalizado>(`${DO_FUNCIONARIO}/${id}/encerrar`, { metodo: "POST" });
 }
 
+export function apagarRespostas(id: number) {
+  return api<void>(`${DO_FUNCIONARIO}/${id}/respostas`, { metodo: "DELETE" });
+}
+
 export function excluirFormulario(id: number) {
   return api<void>(`${DO_FUNCIONARIO}/${id}`, { metodo: "DELETE" });
 }

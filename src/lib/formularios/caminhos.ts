@@ -28,3 +28,7 @@ export function chaveDosFormularios(username: string) {
 export function chaveDoFormulario(username: string, id: number) {
   return [...chaveDosFormularios(username), id] as const;
 }
+
+export function chaveDasRespostas(username: string, id: number) {
+  return [...chaveDoFormulario(username, id), "respostas"] as const;
+}

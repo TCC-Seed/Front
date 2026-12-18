@@ -53,6 +53,7 @@ export type PerfilDoEstudante = {
   genero: Genero | null;
   paisOrigem: string;
   iesId: number;
+  lembreteDiario?: boolean;
 };
 
 export type PerfilDoFuncionario = {

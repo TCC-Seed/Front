@@ -33,7 +33,8 @@ pnpm build
   e o Sair, `ContaPage`, em `/app/conta`).
 - `src/components/` — componentes; os da landing ficam na raiz da pasta e em `ui/`; a casca do app
   (`LayoutApp`, `Cabecalho`, `BarraInferior`) em `app/`; no cabeçalho, a bolinha com as iniciais abre o
-  `MenuDaConta` (as opções da Minha conta) e, para o estudante, os três traços abrem o `PainelDoFaq`; a sessão (`RotaProtegida`…) em `sessao/`;
+  `MenuDaConta` (as opções da Minha conta), o "Seed" leva à tela inicial do papel e, para o estudante, a
+  interrogação abre o `PainelDoFaq`; a sessão (`RotaProtegida`…) em `sessao/`;
   os estados reaproveitáveis (`Carregando`, `ErroComTentarDeNovo`, `Vazio`, `EmConstrucao`) em
   `estado/`.
 - `src/lib/api/` — cliente HTTP único (`api`), erros (`ErroApi`, `ErroDeRede`) e tipos da API.

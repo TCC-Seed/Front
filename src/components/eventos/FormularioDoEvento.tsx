@@ -125,40 +125,40 @@ export default function FormularioDoEvento({
           erro={erros.dataInicio}
           onChange={(evento) => alterar({ dataInicio: evento.target.value })}
         />
-        <div className="flex flex-col gap-1">
-          <CampoDeTexto
-            rotulo="Data de fim (opcional)"
-            name="dataFim"
-            type="date"
-            min={rascunho.dataInicio || undefined}
-            value={rascunho.dataFim}
-            erro={erros.dataFim}
-            onChange={(evento) => alterar({ dataFim: evento.target.value })}
-          />
-          {rascunho.dataFim && (
-            <BotaoDeLimpar
-              rotulo="Limpar a data de fim"
-              aoLimpar={() => alterar({ dataFim: "" })}
-            />
-          )}
-        </div>
-      </div>
-      <div className="flex flex-col gap-1">
         <CampoDeTexto
-          rotulo="Horário de início (opcional)"
-          name="horaInicio"
-          type="time"
-          value={rascunho.horaInicio}
-          erro={erros.horaInicio}
-          onChange={(evento) => alterar({ horaInicio: evento.target.value })}
+          rotulo="Data de fim (opcional)"
+          name="dataFim"
+          type="date"
+          min={rascunho.dataInicio || undefined}
+          value={rascunho.dataFim}
+          erro={erros.dataFim}
+          onChange={(evento) => alterar({ dataFim: evento.target.value })}
+          acessorio={
+            rascunho.dataFim && (
+              <BotaoDeLimpar
+                rotulo="Limpar a data de fim"
+                aoLimpar={() => alterar({ dataFim: "" })}
+              />
+            )
+          }
         />
-        {rascunho.horaInicio && (
-          <BotaoDeLimpar
-            rotulo="Limpar o horário de início"
-            aoLimpar={() => alterar({ horaInicio: "" })}
-          />
-        )}
       </div>
+      <CampoDeTexto
+        rotulo="Horário de início (opcional)"
+        name="horaInicio"
+        type="time"
+        value={rascunho.horaInicio}
+        erro={erros.horaInicio}
+        onChange={(evento) => alterar({ horaInicio: evento.target.value })}
+        acessorio={
+          rascunho.horaInicio && (
+            <BotaoDeLimpar
+              rotulo="Limpar o horário de início"
+              aoLimpar={() => alterar({ horaInicio: "" })}
+            />
+          )
+        }
+      />
       <CampoDeTexto
         rotulo="Link (opcional)"
         name="link"

@@ -15,22 +15,31 @@ type PropsDoControle = {
 type PropsDaMoldura = {
   rotulo: string;
   erro?: string;
+  acessorio?: ReactNode;
   children: (propsDoControle: PropsDoControle) => ReactNode;
 };
 
-export default function MolduraDoCampo({ rotulo, erro, children }: PropsDaMoldura) {
+export default function MolduraDoCampo({ rotulo, erro, acessorio, children }: PropsDaMoldura) {
   const id = useId();
   const idDoErro = `${id}-erro`;
+  const controle = children({
+    id,
+    "aria-invalid": erro ? true : undefined,
+    "aria-describedby": erro ? idDoErro : undefined,
+  });
   return (
     <div className="flex flex-col">
       <label htmlFor={id} className="text-sm font-semibold text-gray-700">
         {rotulo}
       </label>
-      {children({
-        id,
-        "aria-invalid": erro ? true : undefined,
-        "aria-describedby": erro ? idDoErro : undefined,
-      })}
+      {acessorio !== undefined ? (
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">{controle}</div>
+          {acessorio}
+        </div>
+      ) : (
+        controle
+      )}
       {erro && (
         <p id={idDoErro} className="mt-1 text-sm text-red-700">
           {erro}
