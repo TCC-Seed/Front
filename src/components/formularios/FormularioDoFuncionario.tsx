@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Lock, Plus, X } from "lucide-react";
 import { useRef, useState, type SubmitEvent } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import BotaoDeLimpar from "@/components/formulario/BotaoDeLimpar";
 import CampoDeTexto from "@/components/formulario/CampoDeTexto";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
@@ -29,6 +29,7 @@ type Props = {
   username: string;
   inicial: RascunhoDoFormulario;
   travadas?: boolean;
+  caminhoDasRespostas?: string;
   rotuloDoEnviar: string;
   avisoDeSucesso: string;
   salvar: (pedido: PedidoDeFormulario) => Promise<unknown>;
@@ -39,7 +40,7 @@ type PerguntaNoEditor = { chave: number; texto: string; tipo: TipoDaPergunta };
 function mensagemGeral(erro: unknown) {
   if (erro instanceof ErroDeRede) return "Sem conexão. Conecte-se para salvar o formulário.";
   if (erro instanceof ErroApi && erro.status === 409) {
-    return "Já há respostas: as perguntas não mudam mais.";
+    return "Um estudante respondeu enquanto você editava: as perguntas não mudam mais. Para mudá-las, apague as respostas na tela do formulário.";
   }
   if (erro instanceof ErroApi && Object.keys(erro.campos).length > 0) return undefined;
   return "Não foi possível salvar agora. Tente de novo.";
@@ -62,6 +63,7 @@ export default function FormularioDoFuncionario({
   username,
   inicial,
   travadas = false,
+  caminhoDasRespostas,
   rotuloDoEnviar,
   avisoDeSucesso,
   salvar,
@@ -188,16 +190,18 @@ export default function FormularioDoFuncionario({
             setPrazo(evento.target.value);
             setErros(({ prazo: _prazo, ...resto }) => resto);
           }}
+          acessorio={
+            prazo && (
+              <BotaoDeLimpar
+                rotulo="Limpar o prazo"
+                aoLimpar={() => {
+                  setPrazo("");
+                  setErros(({ prazo: _prazo, ...resto }) => resto);
+                }}
+              />
+            )
+          }
         />
-        {prazo && (
-          <BotaoDeLimpar
-            rotulo="Limpar o prazo"
-            aoLimpar={() => {
-              setPrazo("");
-              setErros(({ prazo: _prazo, ...resto }) => resto);
-            }}
-          />
-        )}
         <p className="text-sm text-tinta/80">
           Sem prazo, o formulário aceita respostas até você encerrar.
         </p>
@@ -208,7 +212,21 @@ export default function FormularioDoFuncionario({
           <>
             <p className="flex items-start gap-2 rounded-xl bg-tinta/5 px-4 py-3">
               <Lock aria-hidden className="mt-0.5 size-5 shrink-0" />
-              As perguntas não mudam depois de salvar. Aqui dá para trocar só o título.
+              <span>
+                Este formulário já tem respostas, por isso as perguntas não mudam. Para mudá-las,
+                apague as respostas na tela do formulário.
+                {caminhoDasRespostas && (
+                  <>
+                    {" "}
+                    <Link
+                      to={caminhoDasRespostas}
+                      className="font-semibold text-menta-escuro underline underline-offset-4"
+                    >
+                      Ir para as respostas
+                    </Link>
+                  </>
+                )}
+              </span>
             </p>
             <ol
               aria-label="Perguntas do formulário"
@@ -302,7 +320,7 @@ export default function FormularioDoFuncionario({
             </button>
             <p className="flex items-start gap-2 text-sm text-tinta/80">
               <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
-              Confira as perguntas: depois de salvar, elas não mudam mais.
+              As perguntas podem mudar até o primeiro estudante responder.
             </p>
           </>
         )}

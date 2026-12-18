@@ -9,7 +9,13 @@ import { chaveDosPendentes, gravarPendente, lerPendentes } from "@/lib/registro/
 import { SECOES } from "@/lib/registro/secoes";
 import type { Notas } from "@/lib/registro/tipos";
 import { CHAVE_DA_PISTA } from "@/lib/sessao/pista";
-import { iesDoPerfil, perfilDe, servidor } from "@/test/servidor";
+import { iesDoPerfil, PERFIL_DO_ESTUDANTE, perfilDe, servidor } from "@/test/servidor";
+
+function nomeDaOpcao(item: HTMLElement) {
+  const alvo = item.querySelector("a, button");
+  if (alvo?.getAttribute("role") !== "switch") return alvo?.textContent;
+  return document.getElementById(alvo.getAttribute("aria-labelledby") ?? "")?.textContent;
+}
 
 type Papel = "estudante" | "funcionario";
 
@@ -97,9 +103,10 @@ describe("tela Minha conta", () => {
     abrirConta("estudante");
     const lista = await screen.findByRole("list", { name: "Opções da conta" });
     const itens = within(lista).getAllByRole("listitem");
-    expect(itens.map((item) => item.querySelector("a, button")?.textContent)).toEqual([
+    expect(itens.map(nomeDaOpcao)).toEqual([
       "Meus dados",
       "Trocar a senha",
+      "Lembrete diário por e-mail",
       "Sair",
       "Excluir conta",
     ]);
@@ -363,5 +370,53 @@ describe("sair com registro aguardando envio (RF-18)", () => {
     await usuario.click(within(dialogo).getByRole("button", { name: "Sair" }));
     await waitFor(() => expect(app.roteador.state.location.pathname).toBe("/"));
     expect(lerPendentes("bia")).toHaveLength(1);
+  });
+});
+
+describe("lembrete diário por e-mail", () => {
+  it("começa ligado, e o estudante desliga e religa", async () => {
+    const pedidos: unknown[] = [];
+    servidor.use(
+      http.patch("/api-seed/estudante", async ({ request }) => {
+        const corpo = (await request.json()) as { lembreteDiario: boolean };
+        pedidos.push(corpo);
+        return HttpResponse.json({
+          ...PERFIL_DO_ESTUDANTE,
+          username: "maria.silva",
+          lembreteDiario: corpo.lembreteDiario,
+        });
+      }),
+    );
+    abrirConta("estudante");
+    const usuario = userEvent.setup();
+    const lista = await screen.findByRole("list", { name: "Opções da conta" });
+    const chave = within(lista).getByRole("switch", { name: "Lembrete diário por e-mail" });
+    await waitFor(() => expect(chave).toBeEnabled());
+    expect(chave).toHaveAttribute("aria-checked", "true");
+    await usuario.click(chave);
+    await waitFor(() => expect(chave).toHaveAttribute("aria-checked", "false"));
+    await waitFor(() => expect(chave).toBeEnabled());
+    await usuario.click(chave);
+    await waitFor(() => expect(chave).toHaveAttribute("aria-checked", "true"));
+    expect(pedidos).toEqual([{ lembreteDiario: false }, { lembreteDiario: true }]);
+  });
+
+  it("se não salvar, volta ao que era e avisa", async () => {
+    servidor.use(http.patch("/api-seed/estudante", () => new HttpResponse(null, { status: 500 })));
+    abrirConta("estudante");
+    const usuario = userEvent.setup();
+    const chave = await screen.findByRole("switch", { name: "Lembrete diário por e-mail" });
+    await waitFor(() => expect(chave).toBeEnabled());
+    await usuario.click(chave);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível mudar agora. Tente de novo.",
+    );
+    expect(chave).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("o funcionário não tem o lembrete", async () => {
+    abrirConta("funcionario");
+    const lista = await screen.findByRole("list", { name: "Opções da conta" });
+    expect(within(lista).queryByRole("switch")).not.toBeInTheDocument();
   });
 });

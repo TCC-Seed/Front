@@ -90,6 +90,7 @@ function apiDoFuncionario(
   respostaDaEscrita?: () => Response | Promise<Response>,
 ) {
   const lista = [...formularios];
+  const guardadas = [...respostas];
   const corpos: Array<{ metodo: string; corpo: unknown }> = [];
   const excluidos: number[] = [];
   const manipuladores = [
@@ -118,8 +119,13 @@ function apiDoFuncionario(
       const tamanho = Number(new URL(request.url).searchParams.get("size"));
       return HttpResponse.json({
         formulario,
-        respostas: { ...pagina(respostas.slice(0, tamanho)), totalElements: respostas.length },
+        respostas: { ...pagina(guardadas.slice(0, tamanho)), totalElements: guardadas.length },
       });
+    }),
+    http.delete(`${API_FUNCIONARIO}/:id/respostas`, () => {
+      corpos.push({ metodo: "APAGAR_RESPOSTAS", corpo: null });
+      guardadas.splice(0, guardadas.length);
+      return new HttpResponse(null, { status: 204 });
     }),
     http.post(API_FUNCIONARIO, async ({ request }) => {
       const corpo = (await request.json()) as { titulo: string };
@@ -325,14 +331,42 @@ describe("formulários do funcionário (RF-3 a RF-7)", () => {
     expect(api.corpos).toEqual([]);
   });
 
-  it("depois de salvo, as perguntas ficam travadas e só o título muda", async () => {
+  it("sem respostas, as perguntas continuam editáveis", async () => {
     const api = apiDoFuncionario([PROVAS]);
     abrirNaConta(`${DO_FUNCIONARIO}/1/editar`, "funcionario", ...api.manipuladores);
+    expect(await screen.findByLabelText("Pergunta 1")).toHaveValue("Como foi a semana?");
     expect(
-      await screen.findByText(
-        "As perguntas não mudam depois de salvar. Aqui dá para trocar só o título.",
-      ),
+      screen.getByText("As perguntas podem mudar até o primeiro estudante responder."),
     ).toBeVisible();
+    await userEvent.clear(screen.getByLabelText("Pergunta 2"));
+    await userEvent.type(screen.getByLabelText("Pergunta 2"), "Dormiu bem?");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("Formulário atualizado.")).toBeVisible();
+    expect(api.corpos).toEqual([
+      {
+        metodo: "PUT",
+        corpo: {
+          titulo: "Semana de provas",
+          perguntas: [
+            { enunciado: "Como foi a semana?", tipo: "TEXTO" },
+            { enunciado: "Dormiu bem?", tipo: "TEXTO" },
+          ],
+          prazo: null,
+        },
+      },
+    ]);
+  });
+
+  it("com respostas, as perguntas ficam travadas e só o título muda", async () => {
+    const api = apiDoFuncionario([PROVAS], [resposta(1, 7, ["Boa", "Dormir"])]);
+    abrirNaConta(`${DO_FUNCIONARIO}/1/editar`, "funcionario", ...api.manipuladores);
+    expect(
+      await screen.findByText(/Este formulário já tem respostas, por isso as perguntas não mudam/),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ir para as respostas" })).toHaveAttribute(
+      "href",
+      `${DO_FUNCIONARIO}/1`,
+    );
     expect(screen.queryByLabelText("Pergunta 1")).not.toBeInTheDocument();
     const titulo = screen.getByLabelText("Título");
     await userEvent.clear(titulo);
@@ -354,11 +388,38 @@ describe("formulários do funcionário (RF-3 a RF-7)", () => {
     ]);
   });
 
-  it("o novo formulário avisa que as perguntas não mudam depois de salvar", async () => {
+  it("o novo formulário avisa até quando as perguntas podem mudar", async () => {
     abrirNaConta(`${DO_FUNCIONARIO}/novo`, "funcionario", ...apiDoFuncionario([]).manipuladores);
     expect(
-      await screen.findByText("Confira as perguntas: depois de salvar, elas não mudam mais."),
+      await screen.findByText("As perguntas podem mudar até o primeiro estudante responder."),
     ).toBeVisible();
+  });
+
+  it("apaga as respostas depois de confirmar, e as perguntas voltam a mudar", async () => {
+    const api = apiDoFuncionario(
+      [PROVAS],
+      [resposta(1, 7, ["A", "x"]), resposta(2, 8, ["B", "y"]), resposta(3, 9, ["C", "z"])],
+    );
+    abrirNaConta(`${DO_FUNCIONARIO}/1`, "funcionario", ...api.manipuladores);
+    const usuario = userEvent.setup();
+    await usuario.click(await screen.findByRole("button", { name: "Apagar as respostas" }));
+    const dialogo = screen.getByRole("dialog", { name: "Apagar as respostas?" });
+    expect(within(dialogo).getByText(/Não dá para desfazer/)).toBeVisible();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Apagar" }));
+    expect(
+      await screen.findByText("Respostas apagadas. Agora as perguntas podem mudar."),
+    ).toBeVisible();
+    expect(await screen.findByText("Nenhum estudante respondeu ainda.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Apagar as respostas" })).not.toBeInTheDocument();
+    expect(api.corpos).toEqual([{ metodo: "APAGAR_RESPOSTAS", corpo: null }]);
+    await usuario.click(screen.getByRole("link", { name: "Editar" }));
+    expect(await screen.findByLabelText("Pergunta 1")).toBeInTheDocument();
+  });
+
+  it("sem respostas, não oferece apagar", async () => {
+    abrirNaConta(`${DO_FUNCIONARIO}/1`, "funcionario", ...apiDoFuncionario([PROVAS]).manipuladores);
+    expect(await screen.findByText("Nenhum estudante respondeu ainda.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Apagar as respostas" })).not.toBeInTheDocument();
   });
 
   it("com menos de 3 estudantes, mostra só a contagem", async () => {
@@ -584,7 +645,7 @@ describe("pergunta de escala de 1 a 5 (ajuste de 16/12)", () => {
   });
 
   it("na edição, a escala aparece travada e volta no pedido", async () => {
-    const api = apiDoFuncionario([COM_ESCALA]);
+    const api = apiDoFuncionario([COM_ESCALA], [resposta(1, 7, ["4", "x"])]);
     abrirNaConta(`${DO_FUNCIONARIO}/1/editar`, "funcionario", ...api.manipuladores);
     const lista = await screen.findByRole("list", { name: "Perguntas do formulário" });
     expect(

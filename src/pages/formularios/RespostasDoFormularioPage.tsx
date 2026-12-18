@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Lock, Pencil, ShieldCheck, Trash2 } from "lucide-react";
-import { useId, useRef } from "react";
+import { Eraser, Lock, Pencil, ShieldCheck, Trash2 } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router";
 import TelaDaConta from "@/components/conta/TelaDaConta";
 import Carregando from "@/components/estado/Carregando";
@@ -10,6 +10,7 @@ import Vazio from "@/components/estado/Vazio";
 import ResultadoDaEscala from "@/components/formularios/ResultadoDaEscala";
 import { ErroApi, ErroDeRede } from "@/lib/api/erros";
 import {
+  apagarRespostas,
   encerrarFormulario,
   excluirFormulario,
   respostasDoFormulario,
@@ -18,6 +19,7 @@ import type { Sessao } from "@/lib/api/tipos";
 import {
   CAMINHO_DOS_FORMULARIOS_DO_FUNCIONARIO,
   caminhoDaEdicaoDoFormulario,
+  chaveDasRespostas,
   chaveDoFormulario,
   chaveDosFormularios,
 } from "@/lib/formularios/caminhos";
@@ -88,6 +90,68 @@ function ExcluirFormulario({ id, username }: { id: number; username: string }) {
         perigo
         aoConfirmar={confirmar}
         aoFechar={() => exclusao.reset()}
+      />
+    </>
+  );
+}
+
+function ApagarRespostas({
+  id,
+  username,
+  aoApagar,
+}: {
+  id: number;
+  username: string;
+  aoApagar: () => void;
+}) {
+  const clienteDeConsultas = useQueryClient();
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const apagando = useRef(false);
+  const apagamento = useMutation({
+    mutationFn: () => apagarRespostas(id),
+    onSuccess: async () => {
+      dialogo.current?.close();
+      aoApagar();
+      await clienteDeConsultas.invalidateQueries({ queryKey: chaveDosFormularios(username) });
+    },
+    onSettled: () => {
+      apagando.current = false;
+    },
+  });
+
+  function confirmar() {
+    if (apagando.current) return;
+    apagando.current = true;
+    apagamento.mutate();
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => dialogo.current?.showModal()}
+        className="flex min-h-12 w-fit items-center gap-2 rounded-full border-2 border-red-700 px-6 font-semibold text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tinta"
+      >
+        <Eraser aria-hidden className="size-5" />
+        Apagar as respostas
+      </button>
+      <DialogoDeConfirmacao
+        dialogo={dialogo}
+        titulo="Apagar as respostas?"
+        texto="As respostas de todos os estudantes são apagadas, e as perguntas voltam a poder mudar. Não dá para desfazer."
+        erro={
+          apagamento.isError
+            ? apagamento.error instanceof ErroDeRede
+              ? "Sem conexão. Conecte-se para apagar."
+              : "Não foi possível apagar agora. Tente de novo."
+            : undefined
+        }
+        enviando={apagamento.isPending}
+        rotuloDoConfirmar="Apagar"
+        rotuloEnviando="Apagando…"
+        perigo
+        aoConfirmar={confirmar}
+        aoFechar={() => apagamento.reset()}
       />
     </>
   );
@@ -201,7 +265,7 @@ export default function RespostasDoFormularioPage() {
   const id = Number(useParams().id);
   const valido = Number.isInteger(id) && id > 0;
   const consulta = useQuery({
-    queryKey: [...chaveDoFormulario(username, id), "respostas"],
+    queryKey: chaveDasRespostas(username, id),
     queryFn: ({ signal }) => respostasDoFormulario(id, signal),
     enabled: valido,
     select: ({ formulario, respostas }) => ({
@@ -209,6 +273,7 @@ export default function RespostasDoFormularioPage() {
       resumo: resumoAnonimo(formulario, respostas),
     }),
   });
+  const [aviso, setAviso] = useState<string>();
   const naoEncontrado =
     !valido || (consulta.error instanceof ErroApi && consulta.error.status === 404);
 
@@ -249,8 +314,18 @@ export default function RespostasDoFormularioPage() {
             {aberto ? prazo : `${prazo}. Os estudantes não respondem mais.`}
           </p>
         )}
+        <output className={aviso ? "block font-semibold text-menta-escuro" : "sr-only"}>
+          {aviso}
+        </output>
         <p className="text-lg font-semibold">{quantosResponderam(resumo.estudantes)}</p>
         <Resumo resumo={resumo} />
+        {resumo.estudantes > 0 && (
+          <ApagarRespostas
+            id={id}
+            username={username}
+            aoApagar={() => setAviso("Respostas apagadas. Agora as perguntas podem mudar.")}
+          />
+        )}
       </>
     );
   }

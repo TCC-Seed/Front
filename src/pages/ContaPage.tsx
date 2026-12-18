@@ -1,6 +1,7 @@
 import { Building2, KeyRound, Trash2, UserRound } from "lucide-react";
 import { useOutletContext } from "react-router";
 import CabecalhoDaConta from "@/components/conta/CabecalhoDaConta";
+import LembreteDiario from "@/components/conta/LembreteDiario";
 import OpcaoDaConta from "@/components/conta/OpcaoDaConta";
 import SairDaConta from "@/components/conta/SairDaConta";
 import type { Sessao } from "@/lib/api/tipos";
@@ -23,6 +24,7 @@ export default function ContaPage() {
         {tipo === "FUNCIONARIO" && (
           <OpcaoDaConta para={CAMINHO_DA_CHAVE} icone={Building2} rotulo="Chave da IES" />
         )}
+        {tipo === "ESTUDANTE" && <LembreteDiario />}
         <SairDaConta username={username} />
         <OpcaoDaConta para={CAMINHO_DA_EXCLUSAO} icone={Trash2} rotulo="Excluir conta" perigo />
       </ul>
